@@ -5,6 +5,7 @@ import { useFirebase } from './components/FirebaseProvider';
 import { Header } from './components/Header';
 import { ImpactCalculator } from './components/ImpactCalculator';
 import { MapView } from './components/MapView';
+import { NationalSnapshot } from './components/NationalSnapshot';
 import { ReportForm } from './components/ReportForm';
 import { StatsBento } from './components/StatsBento';
 import { TRANSLATIONS } from './lib/i18n';
@@ -311,6 +312,12 @@ export default function App() {
         pendingReportsCount={pendingReportsCount}
         onOpenCalculator={handleToggleCalculator}
         calculatorOpen={calculatorOpen}
+      />
+
+      <NationalSnapshot
+        lang={lang}
+        activeRegion={region}
+        onSelectRegion={setRegion}
       />
 
       <main className="relative flex flex-1 flex-col overflow-hidden lg:flex-row">

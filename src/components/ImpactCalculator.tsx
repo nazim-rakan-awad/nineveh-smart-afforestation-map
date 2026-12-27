@@ -123,13 +123,16 @@ export function ImpactCalculator({
         role="dialog"
         aria-modal="true"
         aria-label={t.calculator.title}
-        className="animate-drawer-in glass-panel-strong fixed inset-x-3 bottom-3 top-[68px] z-[1020] flex flex-col overflow-hidden rounded-2xl border shadow-2xl sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100vh-4rem)] sm:w-[min(640px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2"
+        className="animate-sheet-in glass-sheet-surface pb-safe fixed inset-x-0 bottom-0 z-[1020] flex max-h-[90dvh] flex-col overflow-hidden rounded-t-3xl border border-white/80 sm:animate-drawer-in sm:inset-auto sm:top-1/2 sm:left-1/2 sm:max-h-[calc(100vh-4rem)] sm:w-[min(660px,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
       >
+        {/* Mobile grab handle */}
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-300 sm:hidden" aria-hidden="true" />
+
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 px-4 py-3.5 sm:px-5">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 px-4 pt-3 pb-3.5 sm:px-5 sm:pt-4">
           <div className="flex min-w-0 items-start gap-3">
             <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"
               aria-hidden="true"
             >
               <Calculator className="h-5 w-5" />
@@ -138,7 +141,7 @@ export function ImpactCalculator({
               <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
                 {t.calculator.title}
               </h2>
-              <p className="mt-0.5 text-xs leading-snug text-slate-600">
+              <p className="mt-0.5 text-xs leading-snug text-slate-500">
                 {t.calculator.subtitle}
               </p>
             </div>
@@ -148,7 +151,7 @@ export function ImpactCalculator({
             type="button"
             onClick={onClose}
             aria-label={t.calculator.closeAria}
-            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:h-9 sm:w-9"
+            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:h-9 sm:w-9"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -157,12 +160,12 @@ export function ImpactCalculator({
         {/* Body */}
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5">
           {/* Linked Zone / Region Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/90 bg-slate-50/85 px-3.5 py-2.5 text-xs">
+          <div className="glass-list-item flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs">
             <div className="min-w-0">
               <span className="block text-[11px] font-medium text-slate-500">
                 {t.calculator.linkedZone}
               </span>
-              <span className="font-bold text-slate-900">
+              <span className="text-[13.5px] font-bold tracking-[-0.01em] text-slate-900">
                 {zone
                   ? lang === 'ar'
                     ? zone.name_ar
@@ -172,7 +175,7 @@ export function ImpactCalculator({
               {zone && (
                 <span
                   dir="ltr"
-                  className="font-mono-tabular ms-2 text-[11px] font-medium text-slate-600"
+                  className="font-mono-tabular ms-2 text-[11px] font-medium text-slate-500"
                 >
                   LST {zone.lst_c.toFixed(1)} °C · NDVI {zone.ndvi.toFixed(3)}
                 </span>
@@ -182,92 +185,92 @@ export function ImpactCalculator({
               <button
                 type="button"
                 onClick={onClearZone}
-                className="cursor-pointer rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                className="glass-btn-subtle cursor-pointer rounded-xl px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:text-emerald-900"
               >
                 {t.calculator.resetZoneBtn}
               </button>
             )}
           </div>
 
-          {/* Reactive Output KPI Grid */}
+          {/* Reactive Frosted Output KPI Tiles */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-            <div className="rounded-xl border border-sky-200/90 bg-sky-50/75 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-900">
+            <div className="glass-kpi rounded-2xl p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-800">
                 <ThermometerSnowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.calculator.kpiCooling}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-1.5 text-xl font-bold leading-none text-sky-950"
+                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
               >
                 -{estimate.coolingDeltaC.toFixed(2)} °C
               </p>
-              <p className="mt-1 text-[10px] leading-snug text-sky-800">
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
                 {t.calculator.kpiCoolingSub}
               </p>
             </div>
 
-            <div className="rounded-xl border border-cyan-200/90 bg-cyan-50/75 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-900">
+            <div className="glass-kpi rounded-2xl p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-800">
                 <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.calculator.kpiWater}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-1.5 text-xl font-bold leading-none text-cyan-950"
+                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
               >
                 {estimate.freshwaterM3PerWeek.toFixed(1)} m³
               </p>
-              <p className="mt-1 text-[10px] leading-snug text-cyan-800" dir="ltr">
+              <p className="font-mono-tabular mt-1.5 text-[11px] leading-snug text-slate-500" dir="ltr">
                 {Math.round(estimate.litersPerDay).toLocaleString()} L/day
               </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-200/90 bg-emerald-50/75 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-900">
+            <div className="glass-kpi rounded-2xl p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
                 <Leaf className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.calculator.kpiCo2}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-1.5 text-xl font-bold leading-none text-emerald-950"
+                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
               >
                 {estimate.annualCo2Tons.toFixed(1)} t
               </p>
-              <p className="mt-1 text-[10px] leading-snug text-emerald-800">
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
                 ≈ {estimate.equivalentCars.toFixed(1)} {t.calculator.carsOffset}
               </p>
             </div>
 
-            <div className="rounded-xl border border-teal-200/90 bg-teal-50/75 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-teal-900">
+            <div className="glass-kpi rounded-2xl p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-teal-800">
                 <Trees className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.calculator.kpiCanopy}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-1.5 text-xl font-bold leading-none text-teal-950"
+                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
               >
                 {estimate.canopyAreaM2.toLocaleString()} m²
               </p>
-              <p className="mt-1 text-[10px] leading-snug text-teal-800" dir="ltr">
+              <p className="font-mono-tabular mt-1.5 text-[11px] leading-snug text-slate-500" dir="ltr">
                 {estimate.canopyCoveragePct.toFixed(1)}% cell
               </p>
             </div>
           </div>
 
           {/* Dust Capture Progress Strip */}
-          <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 px-3.5 py-2.5">
+          <div className="border-b border-slate-200/75 pb-3.5">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-950">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
                 <Wind className="h-3.5 w-3.5 text-amber-700" aria-hidden="true" />
                 {t.calculator.dustReduction}
               </span>
-              <span className="font-mono-tabular font-bold text-amber-950" dir="ltr">
+              <span className="font-mono-tabular font-bold text-slate-900" dir="ltr">
                 {estimate.dustCapturePct} / 100
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-amber-200/70">
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-amber-600 transition-all duration-200"
                 style={{ width: `${estimate.dustCapturePct}%` }}

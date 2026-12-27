@@ -357,48 +357,59 @@ function ZonePopupContent({
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="text-start text-slate-900">
-      {/* Executive Score Header */}
-      <div className="border-b border-slate-200/80 bg-gradient-to-b from-slate-50 to-white px-4 pt-3.5 pb-3">
+      {/* Executive Frosted Score Header */}
+      <div
+        className="border-b border-slate-200/65 px-4 pt-4 pb-3.5"
+        style={{
+          background: `radial-gradient(120% 90% at 10% 0%, ${color}14 0%, rgba(255,255,255,0) 68%), linear-gradient(180deg, rgba(248,250,252,0.72), rgba(255,255,255,0.4))`,
+        }}
+      >
         <div className="pe-7">
-          <h2 className="text-sm font-bold leading-snug text-slate-900">{zoneName}</h2>
+          <h2 className="text-[15px] font-bold leading-snug tracking-[-0.015em] text-slate-900">
+            {zoneName}
+          </h2>
           <p className="mt-0.5 text-[11px] font-medium text-slate-500">
             {t.sides[zone.side]}
+            <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+            <span className="font-semibold" style={{ color }}>
+              {t.priorityLevels[zone.priority_level]}
+            </span>
           </p>
         </div>
 
-        <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="mt-3.5 flex items-end justify-between gap-3">
           <div>
             <span className="block text-[11px] font-medium text-slate-500">
               {t.popup.priorityScore}
             </span>
             <div className="mt-0.5 flex items-baseline gap-1" dir="ltr">
               <span
-                className="font-mono-tabular text-3xl font-bold leading-none tracking-tight"
+                className="font-mono-tabular text-[34px] font-bold leading-none tracking-[-0.035em]"
                 style={{ color }}
               >
                 {zone.priority_score}
               </span>
-              <span className="font-mono-tabular text-xs font-medium text-slate-500">
+              <span className="font-mono-tabular text-xs font-medium text-slate-400">
                 / 100
               </span>
             </div>
           </div>
 
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-xs font-bold" style={{ color }}>
-              {t.priorityLevels[zone.priority_level]}
+          <div className="text-end">
+            <span className="block text-[10px] font-medium text-slate-400">
+              {t.popup.waterAccess}
             </span>
             <span
-              className={`text-[11px] font-semibold ${WATER_TEXT_CLASSES[zone.water_access]}`}
+              className={`text-xs font-bold ${WATER_TEXT_CLASSES[zone.water_access]}`}
             >
-              {t.popup.waterAccess}: {t.waterLevels[zone.water_access]}
+              {t.waterLevels[zone.water_access]}
             </span>
           </div>
         </div>
 
         {/* Calibrated score meter */}
         <div
-          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80"
+          className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/70"
           role="meter"
           aria-valuenow={zone.priority_score}
           aria-valuemin={0}
@@ -406,7 +417,7 @@ function ZonePopupContent({
           aria-label={t.popup.priorityScore}
         >
           <div
-            className="h-full rounded-full transition-transform duration-200"
+            className="h-full rounded-full transition-all duration-300"
             style={{
               width: `${Math.min(100, Math.max(0, zone.priority_score))}%`,
               backgroundColor: color,
@@ -416,7 +427,7 @@ function ZonePopupContent({
       </div>
 
       {/* Scientific Metrics Grid (strictly dir="ltr" on numbers & units) */}
-      <div className="grid grid-cols-3 divide-x divide-y divide-slate-100 border-b border-slate-200/80 bg-slate-50/70 text-center rtl:divide-x-reverse">
+      <div className="grid grid-cols-3 divide-x divide-y divide-slate-200/55 border-b border-slate-200/65 bg-slate-50/45 text-center rtl:divide-x-reverse">
         <div className="px-2 py-2">
           <span className="block text-[10px] font-semibold text-slate-500" dir="ltr">
             {t.popup.lst}
@@ -496,7 +507,7 @@ function ZonePopupContent({
       {/* Decision Summary */}
       <div className="space-y-2.5 px-4 py-3">
         {(zone.primary_hazard || zone.intervention) && (
-          <div className="space-y-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/75 px-3 py-2.5 text-xs">
+          <div className="space-y-1.5 border-y border-emerald-200/70 py-2 text-xs">
             {zone.primary_hazard && (
               <div className="flex items-start justify-between gap-2">
                 <span className="shrink-0 font-medium text-emerald-900">
@@ -508,7 +519,7 @@ function ZonePopupContent({
               </div>
             )}
             {zone.intervention && (
-              <div className="flex items-start justify-between gap-2 border-t border-emerald-200/70 pt-1.5">
+              <div className="flex items-start justify-between gap-2 pt-1">
                 <span className="shrink-0 font-medium text-emerald-900">
                   {t.popup.intervention}
                 </span>
@@ -532,13 +543,13 @@ function ZonePopupContent({
         <button
           type="button"
           onClick={() => onSimulateImpact(zone)}
-          className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
+          className="inline-flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_6px_16px_-8px_rgba(4,120,87,0.65)] transition-all duration-150 hover:-translate-y-0.5 hover:bg-emerald-800 hover:shadow-[0_10px_22px_-10px_rgba(4,120,87,0.7)] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
         >
           <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{t.popup.simulateImpactBtn}</span>
         </button>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+        <div className="flex items-center justify-between border-t border-slate-200/60 pt-2.5 text-[11px] text-slate-500">
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3 text-slate-400" aria-hidden="true" />
             <span>{t.popup.coordinates}</span>
@@ -574,7 +585,9 @@ export function MapView({
   onPickLocation,
 }: MapViewProps) {
   const [basemap, setBasemap] = useState<BasemapId>('light');
-  const [legendExpanded, setLegendExpanded] = useState<boolean>(true);
+  const [legendExpanded, setLegendExpanded] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
   const layerRefs = useRef<Record<string, L.Layer | null>>({});
   const reportLayerRefs = useRef<Record<string, L.Layer | null>>({});
   const t = TRANSLATIONS[lang];
@@ -604,11 +617,11 @@ export function MapView({
       } ${pickMode ? 'cursor-crosshair' : ''}`}
     >
       {/* Unified Map-First Floating Control Bar (Region + Layer + Top 15 Toggle) */}
-      <div className="pointer-events-none absolute inset-x-3 top-3 z-[450] flex flex-col items-center gap-2">
-        <div className="glass-panel-strong pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-2xl border px-2 py-1.5 shadow-md no-scrollbar">
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-[450] flex flex-col items-center gap-2 lg:inset-x-3 lg:top-3">
+        <div className="glass-panel-strong pointer-events-auto flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/80 px-1.5 py-1 shadow-sm no-scrollbar lg:gap-2 lg:px-2 lg:py-1.5">
           {/* Regions Switcher */}
           <div
-            className="flex shrink-0 items-center gap-1 border-e border-slate-200/90 pe-2"
+            className="flex shrink-0 items-center gap-0.5 border-e border-slate-200/80 pe-1.5 lg:gap-1 lg:pe-2"
             role="group"
             aria-label={t.regionsGroupAria}
           >
@@ -620,9 +633,9 @@ export function MapView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChangeRegion(r.key)}
-                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+                  className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 lg:min-h-[34px] lg:px-3 ${
                     active
-                      ? 'bg-emerald-700 text-white shadow-xs'
+                      ? 'bg-emerald-700 text-white'
                       : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-900'
                   }`}
                 >
@@ -634,7 +647,7 @@ export function MapView({
 
           {/* Multi-Hazard Layer Switcher */}
           <div
-            className="flex shrink-0 items-center gap-1 border-e border-slate-200/90 pe-2"
+            className="flex shrink-0 items-center gap-0.5 border-e border-slate-200/80 pe-1.5 lg:gap-1 lg:pe-2"
             role="group"
             aria-label={t.layersGroupAria}
           >
@@ -646,9 +659,9 @@ export function MapView({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onChangeHazardLayer(hl.id)}
-                  className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+                  className={`inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 lg:min-h-[34px] ${
                     active
-                      ? 'bg-slate-900 text-white shadow-xs'
+                      ? 'bg-slate-900 text-white'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                   }`}
                 >
@@ -664,10 +677,10 @@ export function MapView({
             type="button"
             aria-pressed={focusMode === 'top15'}
             onClick={() => onChangeFocusMode(focusMode === 'top15' ? 'all' : 'top15')}
-            className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+            className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 lg:min-h-[34px] lg:px-3 ${
               focusMode === 'top15'
-                ? 'bg-rose-700 text-white shadow-xs hover:bg-rose-800'
-                : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                ? 'bg-rose-700 text-white hover:bg-rose-800'
+                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
             }`}
           >
             {focusMode === 'top15'
@@ -840,42 +853,43 @@ export function MapView({
               <Popup>
                 <div
                   dir={isRtl ? 'rtl' : 'ltr'}
-                  className="min-w-[230px] space-y-2 p-3.5 text-start text-slate-900"
+                  className="min-w-[244px] space-y-2.5 p-4 text-start text-slate-900"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-semibold text-teal-800">
-                        {t.popup.reportBadge} · {t.report.statusLabels[report.status]}
-                      </p>
-                      <h3 className="mt-0.5 text-sm font-bold text-slate-900">
-                        {report.districtName}
-                      </h3>
-                    </div>
+                  <div className="pe-6">
+                    <p className="text-[11px] font-medium text-slate-500">
+                      <span>{t.popup.reportBadge}</span>
+                      <span className="mx-1.5 text-slate-300" aria-hidden="true">·</span>
+                      <span
+                        className="font-semibold"
+                        style={{ color: pinFill }}
+                      >
+                        {t.report.statusLabels[report.status]}
+                      </span>
+                    </p>
+                    <h3 className="mt-1 text-[14px] font-bold leading-snug tracking-[-0.01em] text-slate-900">
+                      {report.districtName}
+                    </h3>
                   </div>
                   <p className="text-xs leading-relaxed text-slate-600">
                     {report.description}
                   </p>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                    <span>{t.report.siteTypes[report.siteType]}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className={report.waterNearby ? 'text-sky-700' : 'text-rose-700'}>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                    <span className="text-slate-700">{t.report.siteTypes[report.siteType]}</span>
+                    <span className="text-slate-300" aria-hidden="true">·</span>
+                    <span className={report.waterNearby ? 'font-semibold text-sky-700' : 'font-semibold text-rose-700'}>
                       {report.waterNearby ? t.popup.reportWaterYes : t.popup.reportWaterNo}
                     </span>
                   </div>
-                  {report.authorName && (
-                    <p className="text-[11px] text-slate-500">
-                      {t.report.byAuthor}:{' '}
-                      <span className="font-semibold text-slate-700">
+                  <div className="flex items-center justify-between gap-2 border-t border-slate-200/60 pt-2.5 text-[11px] text-slate-500">
+                    <span className="font-mono-tabular font-medium text-slate-600" dir="ltr">
+                      {report.lat.toFixed(4)}° N, {report.lng.toFixed(4)}° E
+                    </span>
+                    {report.authorName && (
+                      <span className="truncate font-semibold text-slate-700">
                         {report.authorName}
                       </span>
-                    </p>
-                  )}
-                  <p
-                    className="font-mono-tabular border-t border-slate-100 pt-1.5 text-[11px] text-slate-500"
-                    dir="ltr"
-                  >
-                    {report.lat.toFixed(5)}° N, {report.lng.toFixed(5)}° E
-                  </p>
+                    )}
+                  </div>
                 </div>
               </Popup>
             </CircleMarker>
@@ -898,42 +912,46 @@ export function MapView({
         )}
       </MapContainer>
 
-      {/* Dynamic Environmental Layer Legend (Bottom Start) */}
+      {/* Dynamic Environmental Layer Legend (Bottom Start — raised above MobileNavBar on phones) */}
       <aside
         aria-label={
           lang === 'ar'
             ? activeLayerMeta.legend_title_ar
             : activeLayerMeta.legend_title_en
         }
-        className="glass-panel-strong pointer-events-auto absolute bottom-5 start-3 z-[400] w-[228px] rounded-2xl border shadow-md sm:start-4 sm:w-[258px]"
+        className={`glass-panel-strong pointer-events-auto absolute start-2.5 z-[400] rounded-2xl border border-slate-200/80 shadow-sm sm:start-4 lg:bottom-5 ${
+          legendExpanded
+            ? 'bottom-[120px] w-[240px] sm:bottom-[72px] sm:w-[252px] lg:w-[258px]'
+            : 'bottom-[72px] w-auto max-w-[164px] sm:max-w-[230px] lg:w-[258px] lg:max-w-none'
+        }`}
       >
         <button
           type="button"
           onClick={() => setLegendExpanded((prev) => !prev)}
           aria-expanded={legendExpanded}
-          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
+          className="flex min-h-[40px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-1.5 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 lg:min-h-[44px] lg:px-3.5 lg:py-2"
         >
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-slate-900">
+            <p className="truncate text-[11px] font-bold text-slate-900 lg:text-xs">
               {lang === 'ar'
                 ? activeLayerMeta.legend_title_ar
                 : activeLayerMeta.legend_title_en}
             </p>
-            <p className="truncate text-[11px] text-slate-600">
+            <p className="hidden truncate text-[11px] text-slate-500 sm:block">
               {lang === 'ar'
                 ? activeLayerMeta.legend_subtitle_ar
                 : activeLayerMeta.legend_subtitle_en}
             </p>
           </div>
           {legendExpanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500 lg:h-4 lg:w-4" aria-hidden="true" />
           ) : (
-            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-slate-500 lg:h-4 lg:w-4" aria-hidden="true" />
           )}
         </button>
 
         {legendExpanded && (
-          <div className="space-y-2 border-t border-slate-200/70 px-3.5 py-2.5">
+          <div className="space-y-1.5 border-t border-slate-200/70 px-3 py-2 lg:space-y-2 lg:px-3.5 lg:py-2.5">
             {activeLayerMeta.stops.map((stop) => (
               <div
                 key={stop.range}
@@ -941,7 +959,7 @@ export function MapView({
               >
                 <div className="flex min-w-0 items-center gap-2">
                   <span
-                    className="inline-block h-3 w-3 shrink-0 rounded-sm border border-slate-900/15"
+                    className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-slate-900/15 lg:h-3 lg:w-3"
                     style={{ backgroundColor: stop.color }}
                     aria-hidden="true"
                   />
@@ -950,7 +968,7 @@ export function MapView({
                   </span>
                 </div>
                 <span
-                  className="font-mono-tabular shrink-0 text-[11px] font-medium text-slate-600"
+                  className="font-mono-tabular shrink-0 text-[11px] font-medium text-slate-500"
                   dir="ltr"
                 >
                   {stop.range}
@@ -959,11 +977,11 @@ export function MapView({
             ))}
 
             {hasMockData ? (
-              <p className="border-t border-slate-100 pt-2 text-[11px] text-slate-500 xl:hidden">
+              <p className="border-t border-slate-100 pt-1.5 text-[10px] text-slate-500 xl:hidden">
                 {t.mockBadge}
               </p>
             ) : (
-              <p className="border-t border-slate-100 pt-2 text-[11px] font-medium text-emerald-800 xl:hidden">
+              <p className="border-t border-slate-100 pt-1.5 text-[10px] font-medium text-emerald-800 xl:hidden">
                 {t.satelliteBadge}
               </p>
             )}
@@ -971,14 +989,14 @@ export function MapView({
         )}
       </aside>
 
-      {/* Basemap Switcher (Bottom End — zero overlap with Top Bar or Legend) */}
+      {/* Basemap Switcher (Bottom End — sits cleanly beside collapsed legend on mobile) */}
       <div
-        className="glass-panel-strong pointer-events-auto absolute bottom-5 end-3 z-[400] flex items-center gap-1 rounded-2xl border p-1 shadow-md sm:bottom-6 sm:end-4"
+        className="glass-panel-strong pointer-events-auto absolute bottom-[72px] end-2.5 z-[400] flex items-center gap-0.5 rounded-2xl border border-slate-200/80 p-1 shadow-sm sm:end-4 lg:bottom-5 lg:gap-1"
         role="group"
         aria-label={t.basemapLabel}
       >
-        <span className="hidden items-center gap-1 px-2 text-[11px] font-medium text-slate-600 sm:inline-flex">
-          <Layers className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+        <span className="hidden items-center gap-1 px-2 text-[11px] font-medium text-slate-500 sm:inline-flex">
+          <Layers className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
           <span className="whitespace-nowrap">{t.basemapLabel}</span>
         </span>
         {(['light', 'dark', 'satellite'] as BasemapId[]).map((id) => {
@@ -989,9 +1007,9 @@ export function MapView({
               type="button"
               onClick={() => setBasemap(id)}
               aria-pressed={isActive}
-              className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] sm:px-3 ${
+              className={`min-h-[32px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-2 py-1 text-[11px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 lg:min-h-[34px] lg:px-3 lg:text-xs ${
                 isActive
-                  ? 'bg-emerald-700 text-white shadow-xs'
+                  ? 'bg-emerald-700 text-white'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
               }`}
             >

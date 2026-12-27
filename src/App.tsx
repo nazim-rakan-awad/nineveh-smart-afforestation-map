@@ -6,7 +6,7 @@ import { Header } from './components/Header';
 import { ImpactCalculator } from './components/ImpactCalculator';
 import { AboutModal } from './components/AboutModal';
 import { MapView } from './components/MapView';
-import { NationalSnapshot } from './components/NationalSnapshot';
+import { MobileNavBar } from './components/MobileNavBar';
 import { ReportForm } from './components/ReportForm';
 import { StatsBento } from './components/StatsBento';
 import { TRANSLATIONS } from './lib/i18n';
@@ -52,6 +52,8 @@ export default function App() {
   const [approvedReports, setApprovedReports] = useState<CitizenReport[]>([]);
   const [ownReports, setOwnReports] = useState<CitizenReport[]>([]);
   const [adminReports, setAdminReports] = useState<CitizenReport[]>([]);
+  const [aboutOpen, setAboutOpen] = useState<boolean>(false);
+  const [mobileExplorerOpen, setMobileExplorerOpen] = useState<boolean>(false);
   const [reportFormOpen, setReportFormOpen] = useState<boolean>(false);
   const [adminPanelOpen, setAdminPanelOpen] = useState<boolean>(false);
   const [calculatorOpen, setCalculatorOpen] = useState<boolean>(false);
@@ -200,6 +202,7 @@ export default function App() {
   const handleSelectZoneFromBento = useCallback((zone: Zone) => {
     setSelectedZone(zone);
     setSelectionTick((prev) => prev + 1);
+    setMobileExplorerOpen(false);
   }, []);
 
   const handleSelectZoneFromMap = useCallback((zone: Zone) => {
@@ -211,6 +214,7 @@ export default function App() {
       setRegion(targetRegion);
       setHazardLayer(targetLayer);
       setFilters(INITIAL_FILTERS);
+      setMobileExplorerOpen(false);
     },
     []
   );
@@ -223,12 +227,28 @@ export default function App() {
     setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
   };
 
+  const handleToggleExplorer = () => {
+    setMobileExplorerOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        setReportFormOpen(false);
+        setAdminPanelOpen(false);
+        setCalculatorOpen(false);
+        setAboutOpen(false);
+        setPickMode(false);
+      }
+      return next;
+    });
+  };
+
   const handleToggleReportForm = () => {
     setReportFormOpen((prev) => {
       const next = !prev;
       if (next) {
+        setMobileExplorerOpen(false);
         setAdminPanelOpen(false);
         setCalculatorOpen(false);
+        setAboutOpen(false);
       } else {
         setPickMode(false);
       }
@@ -240,8 +260,10 @@ export default function App() {
     setAdminPanelOpen((prev) => {
       const next = !prev;
       if (next) {
+        setMobileExplorerOpen(false);
         setReportFormOpen(false);
         setCalculatorOpen(false);
+        setAboutOpen(false);
         setPickMode(false);
       }
       return next;
@@ -252,8 +274,10 @@ export default function App() {
     setCalculatorOpen((prev) => {
       const next = !prev;
       if (next) {
+        setMobileExplorerOpen(false);
         setReportFormOpen(false);
         setAdminPanelOpen(false);
+        setAboutOpen(false);
         setPickMode(false);
         if (!calculatorZone && selectedZone) {
           setCalculatorZone(selectedZone);
@@ -263,10 +287,21 @@ export default function App() {
     });
   };
 
-  const handleSimulateImpact = useCallback((zone: Zone) => {
-    setCalculatorZone(zone);
+  const handleOpenAbout = () => {
+    setMobileExplorerOpen(false);
     setReportFormOpen(false);
     setAdminPanelOpen(false);
+    setCalculatorOpen(false);
+    setPickMode(false);
+    setAboutOpen(true);
+  };
+
+  const handleSimulateImpact = useCallback((zone: Zone) => {
+    setCalculatorZone(zone);
+    setMobileExplorerOpen(false);
+    setReportFormOpen(false);
+    setAdminPanelOpen(false);
+    setAboutOpen(false);
     setPickMode(false);
     setCalculatorOpen(true);
   }, []);
@@ -301,11 +336,12 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50 text-slate-900">
+    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-50 text-slate-900">
       <Header
         lang={lang}
         onToggleLanguage={toggleLanguage}
         hasMockData={hasMockData}
+        onOpenAbout={handleOpenAbout}
         onOpenReportForm={handleToggleReportForm}
         reportFormOpen={reportFormOpen}
         onOpenAdminPanel={handleToggleAdminPanel}
@@ -315,12 +351,11 @@ export default function App() {
         calculatorOpen={calculatorOpen}
       />
 
-      <NationalSnapshot
+      <AboutModal
         lang={lang}
-        activeRegion={region}
-        onSelectRegion={setRegion}
+        isOpen={aboutOpen}
+        onClose={() => setAboutOpen(false)}
       />
-      <AboutModal lang={lang} />
 
       <main className="relative flex flex-1 flex-col overflow-hidden lg:flex-row">
         {loading ? (
@@ -364,6 +399,8 @@ export default function App() {
               onResetFilters={handleResetFilters}
               onSelectZone={handleSelectZoneFromBento}
               selectedZoneId={selectedZone?.id ?? null}
+              mobileOpen={mobileExplorerOpen}
+              onCloseMobile={() => setMobileExplorerOpen(false)}
             />
             <MapView
               zones={filteredZones}
@@ -421,12 +458,29 @@ export default function App() {
           </>
         )}
 
+        {/* Mobile Thumb-Zone Bottom Navigation */}
+        {!loading && !error && (
+          <MobileNavBar
+            lang={lang}
+            isAdmin={isAdmin}
+            pendingReportsCount={pendingReportsCount}
+            explorerOpen={mobileExplorerOpen}
+            calculatorOpen={calculatorOpen}
+            reportFormOpen={reportFormOpen}
+            adminPanelOpen={adminPanelOpen}
+            onToggleExplorer={handleToggleExplorer}
+            onToggleCalculator={handleToggleCalculator}
+            onToggleReportForm={handleToggleReportForm}
+            onToggleAdminPanel={handleToggleAdminPanel}
+          />
+        )}
+
         {/* Global Success / Auth Toast Notification */}
         {toastMessage && (
           <div
             role="status"
             aria-live="polite"
-            className="animate-toast-in glass-panel-strong fixed bottom-6 left-1/2 z-[1100] flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50/95 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-xl"
+            className="animate-toast-in glass-panel-strong fixed bottom-[74px] left-1/2 z-[1100] flex max-w-[calc(100%-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-2xl border border-emerald-300 bg-emerald-50/95 px-4 py-3 text-xs font-semibold text-emerald-950 shadow-xl lg:bottom-6"
           >
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
             <span>{toastMessage}</span>

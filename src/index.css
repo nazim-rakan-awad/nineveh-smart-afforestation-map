@@ -4,9 +4,26 @@
   :root {
     --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
-    --surface-glass: rgba(255, 255, 255, 0.88);
-    --surface-glass-strong: rgba(255, 255, 255, 0.96);
-    --border-hairline: rgba(203, 213, 225, 0.72);
+    --surface-glass: rgba(255, 255, 255, 0.8);
+    --surface-glass-strong: rgba(255, 255, 255, 0.9);
+    --surface-glass-card: rgba(255, 255, 255, 0.72);
+    --surface-glass-card-hover: rgba(255, 255, 255, 0.94);
+    --border-hairline: rgba(226, 232, 240, 0.78);
+    --border-glass: rgba(255, 255, 255, 0.88);
+    --border-glass-edge: rgba(148, 163, 184, 0.24);
+    --shadow-glass-sm:
+      0 1px 2px rgba(15, 23, 42, 0.03),
+      0 6px 18px -10px rgba(15, 23, 42, 0.09),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-glass-hover:
+      0 2px 6px rgba(15, 23, 42, 0.04),
+      0 14px 28px -12px rgba(4, 120, 87, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    --shadow-glass-active:
+      0 2px 8px rgba(4, 120, 87, 0.08),
+      0 12px 26px -10px rgba(4, 120, 87, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    --ease-glass: cubic-bezier(0.16, 1, 0.3, 1);
     --accent-emerald: #047857;
     --accent-teal: #0f766e;
   }
@@ -14,12 +31,17 @@
   html {
     font-family: var(--font-sans);
     color: #0f172a;
-    background-color: #f8fafc;
+    background-color: #f4f7f8;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     margin: 0;
     padding: 0;
+    overscroll-behavior: none;
   }
 }
 
@@ -32,19 +54,172 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Smooth glass surface utilities */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Crisp luminous frosted glass surfaces */
 .glass-panel {
   background: var(--surface-glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-color: var(--border-hairline);
+  box-shadow: var(--shadow-glass-sm);
 }
 
 .glass-panel-strong {
   background: var(--surface-glass-strong);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(22px) saturate(170%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
   border-color: var(--border-hairline);
+  box-shadow:
+    0 12px 32px -14px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* Ambient frosted atlas sidebar background for genuine depth behind cards */
+.glass-atlas-shell {
+  background:
+    radial-gradient(120% 55% at 10% 0%, rgba(16, 185, 129, 0.085) 0%, transparent 62%),
+    radial-gradient(95% 48% at 100% 28%, rgba(20, 184, 166, 0.07) 0%, transparent 58%),
+    radial-gradient(80% 45% at 0% 100%, rgba(14, 165, 233, 0.05) 0%, transparent 55%),
+    rgba(248, 250, 252, 0.88);
+  backdrop-filter: blur(24px) saturate(155%);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+}
+
+/* Stronger frosted overlay surface for Report drawer, Admin panel, Calculator */
+.glass-sheet-surface {
+  background:
+    radial-gradient(110% 42% at 12% 0%, rgba(16, 185, 129, 0.065) 0%, transparent 58%),
+    radial-gradient(80% 35% at 100% 100%, rgba(20, 184, 166, 0.05) 0%, transparent 55%),
+    rgba(255, 255, 255, 0.91);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  box-shadow:
+    0 24px 56px -18px rgba(15, 23, 42, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Interactive frosted zone card */
+.glass-card {
+  background: var(--surface-glass-card);
+  border: 1px solid var(--border-glass-edge);
+  box-shadow: var(--shadow-glass-sm);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  transition:
+    transform 190ms var(--ease-glass),
+    background-color 190ms var(--ease-glass),
+    border-color 190ms var(--ease-glass),
+    box-shadow 190ms var(--ease-glass);
+}
+
+.glass-card:hover {
+  background: var(--surface-glass-card-hover);
+  border-color: rgba(5, 150, 105, 0.28);
+  box-shadow: var(--shadow-glass-hover);
+  transform: translateY(-1.5px);
+}
+
+.glass-card:active {
+  transform: translateY(0) scale(0.992);
+}
+
+.glass-card-active {
+  background:
+    linear-gradient(145deg, rgba(236, 253, 245, 0.92), rgba(255, 255, 255, 0.96));
+  border-color: rgba(4, 120, 87, 0.42);
+  box-shadow: var(--shadow-glass-active);
+}
+
+.glass-card-active:hover {
+  background:
+    linear-gradient(145deg, rgba(236, 253, 245, 0.98), rgba(255, 255, 255, 0.99));
+  border-color: rgba(4, 120, 87, 0.52);
+  box-shadow: var(--shadow-glass-active);
+}
+
+/* Translucent KPI tile */
+.glass-kpi {
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.025),
+    0 4px 12px -8px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  transition:
+    transform 190ms var(--ease-glass),
+    background-color 190ms var(--ease-glass),
+    border-color 190ms var(--ease-glass),
+    box-shadow 190ms var(--ease-glass);
+}
+
+.glass-kpi:hover {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow:
+    0 10px 22px -12px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transform: translateY(-1px);
+}
+
+/* Refined frosted list item (leaderboard, community reports, moderation queue) */
+.glass-list-item {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.02),
+    0 4px 14px -10px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  transition:
+    transform 180ms var(--ease-glass),
+    background-color 180ms var(--ease-glass),
+    border-color 180ms var(--ease-glass),
+    box-shadow 180ms var(--ease-glass);
+}
+
+.glass-list-item:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(148, 163, 184, 0.38);
+  box-shadow:
+    0 10px 24px -14px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transform: translateY(-1px);
+}
+
+/* Frosted segmented control track */
+.glass-seg-track {
+  background: rgba(226, 232, 240, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.glass-btn-subtle {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition:
+    transform 170ms var(--ease-glass),
+    background-color 170ms var(--ease-glass),
+    border-color 170ms var(--ease-glass),
+    box-shadow 170ms var(--ease-glass),
+    color 170ms var(--ease-glass);
+}
+
+.glass-btn-subtle:hover {
+  background: rgba(236, 253, 245, 0.88);
+  border-color: rgba(4, 120, 87, 0.32);
+  box-shadow:
+    0 6px 14px -8px rgba(4, 120, 87, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  transform: translateY(-1px);
 }
 
 /* Hide scrollbars cleanly on horizontal mobile chip bars */
@@ -56,42 +231,42 @@
   scrollbar-width: none;
 }
 
-/* Custom Leaflet refinement for crisp glassmorphism popups & controls */
+/* Custom Leaflet refinement for crisp editorial map popups & controls */
 .leaflet-container {
   font-family: var(--font-sans);
   background-color: #e2e8f0;
   z-index: 1;
 }
 
-.leaflet-top.leaflet-left {
-  top: 76px;
-}
-
+.leaflet-top.leaflet-left,
 .leaflet-top.leaflet-right {
-  top: 76px;
+  top: 72px;
 }
 
 .leaflet-control-zoom {
-  border: 1px solid rgba(203, 213, 225, 0.85) !important;
-  border-radius: 0.75rem !important;
+  border: 1px solid rgba(203, 213, 225, 0.78) !important;
+  border-radius: 0.85rem !important;
   overflow: hidden;
-  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.14) !important;
+  box-shadow:
+    0 10px 25px -10px rgba(15, 23, 42, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 
 .leaflet-control-zoom a {
-  width: 36px !important;
-  height: 36px !important;
-  line-height: 36px !important;
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 38px !important;
   font-size: 16px !important;
   color: #0f172a !important;
-  background: rgba(255, 255, 255, 0.94) !important;
-  backdrop-filter: blur(10px);
-  border-bottom-color: rgba(226, 232, 240, 0.9) !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  border-bottom-color: rgba(226, 232, 240, 0.85) !important;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .leaflet-control-zoom a:hover {
-  background: #f0fdf4 !important;
+  background: rgba(236, 253, 245, 0.96) !important;
   color: #047857 !important;
 }
 
@@ -101,24 +276,29 @@
 }
 
 .leaflet-popup-content-wrapper {
-  border-radius: 1rem;
-  border: 1px solid rgba(203, 213, 225, 0.85);
-  box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.22);
+  border-radius: 1.125rem;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 24px 52px -14px rgba(15, 23, 42, 0.28),
+    0 2px 8px rgba(15, 23, 42, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
   padding: 0;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.97);
-  backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
 }
 
 .leaflet-popup-content {
   margin: 0;
-  min-width: 280px;
-  max-width: 328px;
+  min-width: 282px;
+  max-width: 326px;
 }
 
 .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
 }
 
 .leaflet-popup-close-button {
@@ -151,10 +331,17 @@ html[dir="rtl"] .leaflet-popup-close-button {
 
 .leaflet-control-attribution {
   font-size: 10px !important;
-  background: rgba(255, 255, 255, 0.82) !important;
+  background: rgba(255, 255, 255, 0.85) !important;
   backdrop-filter: blur(6px);
   color: #334155 !important;
   border-top-left-radius: 0.5rem;
+}
+
+@media (max-width: 1023px) {
+  .leaflet-bottom.leaflet-right,
+  .leaflet-bottom.leaflet-left {
+    bottom: 60px;
+  }
 }
 
 /* Prevent sub-pixel grid seams between OpenStreetMap tiles */
@@ -181,7 +368,18 @@ html[dir="rtl"] .leaflet-popup-close-button {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0.85;
+    transform: translateY(28px);
   }
   to {
     opacity: 1;
@@ -191,8 +389,8 @@ html[dir="rtl"] .leaflet-popup-close-button {
 
 @keyframes drawerEnterRtl {
   from {
-    opacity: 0.6;
-    transform: translateX(-24px);
+    opacity: 0.7;
+    transform: translateX(-20px);
   }
   to {
     opacity: 1;
@@ -202,8 +400,8 @@ html[dir="rtl"] .leaflet-popup-close-button {
 
 @keyframes drawerEnterLtr {
   from {
-    opacity: 0.6;
-    transform: translateX(24px);
+    opacity: 0.7;
+    transform: translateX(20px);
   }
   to {
     opacity: 1;
@@ -215,17 +413,44 @@ html[dir="rtl"] .leaflet-popup-close-button {
   animation: fadeSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[dir="rtl"] .animate-drawer-in {
-  animation: drawerEnterRtl 200ms cubic-bezier(0.16, 1, 0.3, 1);
+.animate-sheet-in {
+  animation: sheetSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-html[dir="ltr"] .animate-drawer-in {
-  animation: drawerEnterLtr 200ms cubic-bezier(0.16, 1, 0.3, 1);
+@media (max-width: 639px) {
+  .animate-drawer-in {
+    animation: sheetSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@media (min-width: 640px) {
+  html[dir="rtl"] .animate-drawer-in {
+    animation: drawerEnterRtl 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html[dir="ltr"] .animate-drawer-in {
+    animation: drawerEnterLtr 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-toast-in,
+  .animate-sheet-in,
   .animate-drawer-in {
     animation: none;
+  }
+
+  .glass-card,
+  .glass-kpi,
+  .glass-list-item,
+  .glass-btn-subtle {
+    transition: none;
+  }
+
+  .glass-card:hover,
+  .glass-kpi:hover,
+  .glass-list-item:hover,
+  .glass-btn-subtle:hover {
+    transform: none;
   }
 }

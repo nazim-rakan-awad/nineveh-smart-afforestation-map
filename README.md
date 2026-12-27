@@ -1,7 +1,8 @@
 # Nineveh Smart Afforestation Map (Iraq Multi-Hazard Platform)
 
 > **خريطة التشجير الذكية لمحافظة نينوى والعراق**  
-> Built by a student at **Al-Sharqiya Preparatory School, Mosul, Iraq** for **The Earth Prize**.
+> Built by a student at **Al-Sharqiya Preparatory School, Mosul, Iraq** for **The Earth Prize**.  
+> 🌐 **Live Demo (Cloudflare Pages):** https://nineveh-smart-afforestation-map.pages.dev/
 
 An open-source, bilingual (**Arabic RTL / English LTR**) geospatial web application combining **Summer 2026 satellite composites** with **Firebase / Firestore** community reporting to prioritize smart urban and peri-urban afforestation across Iraq.
 

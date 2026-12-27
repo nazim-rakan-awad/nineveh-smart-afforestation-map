@@ -69,21 +69,25 @@ export type ReportStatus = 'pending' | 'approved' | 'rejected';
 
 export interface CitizenReport {
   id: string;
-  district_name: string;
-  site_type: ReportSiteType;
-  water_nearby: boolean;
+  ownerId: string;
+  authorName: string;
+  region: RegionKey;
+  districtName: string;
+  siteType: ReportSiteType;
+  waterNearby: boolean;
   description: string;
   lat: number;
   lng: number;
   status: ReportStatus;
-  created_at: string;
-  source?: 'local' | 'supabase';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CitizenReportInput {
-  district_name: string;
-  site_type: ReportSiteType;
-  water_nearby: boolean;
+  region: RegionKey;
+  districtName: string;
+  siteType: ReportSiteType;
+  waterNearby: boolean;
   description: string;
   lat: number;
   lng: number;

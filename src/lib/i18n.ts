@@ -18,8 +18,19 @@ export interface Translations {
   suggestSiteBtn: string;
   basemapLabel: string;
   basemaps: Record<BasemapId, string>;
-  legendTitle: string;
-  legendSubtitle: string;
+  regionsGroupAria: string;
+  layersGroupAria: string;
+  focusTop15: string;
+  focusAllPrefix: string;
+  national: {
+    title: string;
+    subtitle: string;
+    highestHeat: string;
+    highestAir: string;
+    highestDust: string;
+    highestPriority: string;
+    jumpHint: string;
+  };
   priorityLevels: Record<PriorityLevel, string>;
   priorityRanges: Record<PriorityLevel, string>;
   sides: Record<CitySide, string>;
@@ -57,17 +68,97 @@ export interface Translations {
   };
   popup: {
     priorityScore: string;
+    primaryHazard: string;
+    intervention: string;
     ndvi: string;
     lst: string;
+    no2: string;
+    aerAi: string;
+    popSum: string;
     popProximity: string;
     urbanExposure: string;
     waterAccess: string;
     recommendedSpecies: string;
     notes: string;
     coordinates: string;
+    simulateImpactBtn: string;
     reportBadge: string;
     reportWaterYes: string;
     reportWaterNo: string;
+  };
+  auth: {
+    signInBtn: string;
+    signOutBtn: string;
+    signingIn: string;
+    adminBadge: string;
+    popupBlocked: string;
+    signInFailed: string;
+    signOutFailed: string;
+    signInToSubmitTitle: string;
+    signInToSubmitDesc: string;
+    verifyEmailNotice: string;
+  };
+  admin: {
+    openBtn: string;
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    kpiTotal: string;
+    kpiPending: string;
+    kpiApproved: string;
+    kpiRejected: string;
+    searchPlaceholder: string;
+    allRegions: string;
+    filterAll: string;
+    emptyPending: string;
+    emptyFiltered: string;
+    accessDeniedTitle: string;
+    accessDeniedDesc: string;
+    waterYes: string;
+    waterNo: string;
+    submittedBy: string;
+    approve: string;
+    reject: string;
+    reopenPending: string;
+    locate: string;
+    delete: string;
+    confirmDelete: string;
+    cancel: string;
+    approvedToast: string;
+    rejectedToast: string;
+    reopenedToast: string;
+    deletedToast: string;
+    actionError: string;
+    firestoreNote: string;
+  };
+  calculator: {
+    openBtn: string;
+    title: string;
+    subtitle: string;
+    closeAria: string;
+    linkedZone: string;
+    customSite: string;
+    treeCountLabel: string;
+    speciesMixLabel: string;
+    irrigationLabel: string;
+    speciesMixes: Record<'native_mix' | 'sidr_olive' | 'windbreak_belt' | 'shade_street', string>;
+    irrigationModes: Record<'drip' | 'treated_greywater' | 'surface', string>;
+    kpiCooling: string;
+    kpiCoolingSub: string;
+    kpiWater: string;
+    kpiWaterSub: string;
+    kpiCo2: string;
+    kpiCo2Sub: string;
+    kpiCanopy: string;
+    kpiCanopySub: string;
+    waterFitHigh: string;
+    waterFitMedium: string;
+    waterFitLow: string;
+    dustReduction: string;
+    carsOffset: string;
+    recommendedNote: string;
+    methodologyNote: string;
+    resetZoneBtn: string;
   };
   report: {
     title: string;
@@ -76,6 +167,8 @@ export interface Translations {
     pickHint: string;
     pickActive: string;
     pickButton: string;
+    cancelPick: string;
+    regionLabel: string;
     coordsLabel: string;
     coordsEmpty: string;
     districtLabel: string;
@@ -89,15 +182,27 @@ export interface Translations {
     submitBtn: string;
     submittingBtn: string;
     validationCoords: string;
+    validationBounds: string;
     validationDistrict: string;
     validationDescription: string;
-    successLocal: string;
-    successSupabase: string;
-    storageNoteLocal: string;
-    storageNoteSupabase: string;
+    successSaved: string;
+    successUpdated: string;
+    successModerated: string;
+    successDeleted: string;
+    actionFailed: string;
+    storageNoteFirestore: string;
     recentTitle: string;
     emptyReports: string;
+    byAuthor: string;
+    editBtn: string;
+    editingBanner: string;
+    saveChangesBtn: string;
+    cancelEditBtn: string;
+    approveBtn: string;
+    rejectBtn: string;
+    deleteBtn: string;
     statusLabels: Record<ReportStatus, string>;
+    dismissToastAria: string;
   };
   states: {
     loading: string;
@@ -111,20 +216,31 @@ export interface Translations {
 export const TRANSLATIONS: Record<Language, Translations> = {
   ar: {
     appTitle: 'خريطة التشجير الذكية لمحافظة نينوى',
-    appSubtitle: 'تحليل أولويات التشجير الحضري — مدينة الموصل',
+    appSubtitle: 'تحليل المخاطر المناخية وأولويات التشجير — العراق',
     mockBadge: 'بيانات محاكاة أولية (MVP)',
-    satelliteBadge: 'بيانات أقمار صناعية حقيقية · صيف 2026',
+    satelliteBadge: 'أقمار صناعية حقيقية · صيف 2026',
     langToggle: 'EN',
     langToggleAria: 'Switch language to English',
     suggestSiteBtn: 'اقترح موقعاً',
-    basemapLabel: 'خريطة الأساس',
+    basemapLabel: 'الخلفية',
     basemaps: {
       light: 'فاتح',
       dark: 'داكن',
       satellite: 'قمر صناعي',
     },
-    legendTitle: 'مؤشر أولوية التشجير',
-    legendSubtitle: 'NDVI + حرارة السطح + الكثافة العمرانية',
+    regionsGroupAria: 'اختيار المدينة أو المحافظة',
+    layersGroupAria: 'اختيار الطبقة البيئية',
+    focusTop15: 'أهم 15 موقعاً',
+    focusAllPrefix: 'الشبكة الكاملة',
+    national: {
+      title: 'لقطة المقارنة الوطنية',
+      subtitle: 'بيانات فعلية · انقر للانتقال إلى المنطقة',
+      highestHeat: 'أعلى حرارة',
+      highestAir: 'أعلى NO₂',
+      highestDust: 'أعلى غبار',
+      highestPriority: 'أعلى أولوية',
+      jumpHint: 'عرض على الخريطة',
+    },
     priorityLevels: {
       critical: 'أولوية قصوى',
       medium: 'أولوية متوسطة',
@@ -136,17 +252,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       low: '0 – 44',
     },
     sides: {
-      east: 'الجانب الأيسر (شرق دجلة)',
-      west: 'الجانب الأيمن (غرب دجلة)',
+      east: 'الشرق / الجانب الأيسر',
+      west: 'الغرب / الجانب الأيمن',
     },
     sidesShort: {
-      east: 'الجانب الأيسر',
-      west: 'الجانب الأيمن',
+      east: 'الشرق / الأيسر',
+      west: 'الغرب / الأيمن',
     },
     waterLevels: {
-      high: 'توفر مياه مرتفع',
-      medium: 'توفر مياه متوسط',
-      low: 'توفر مياه منخفض',
+      high: 'مرتفع',
+      medium: 'متوسط',
+      low: 'منخفض',
     },
     waterShort: {
       high: 'مرتفع',
@@ -156,16 +272,16 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     bento: {
       mobileToggleShow: 'الإحصائيات والفلاتر',
       mobileToggleHide: 'إخفاء اللوحة',
-      statsSummary: 'معروض',
-      kpiCritical: 'المناطق الحرجة',
+      statsSummary: 'خلية معروضة',
+      kpiCritical: 'الخلايا الحرجة',
       kpiCriticalSub: 'أولوية قصوى (70+)',
       kpiAvgLst: 'متوسط حرارة السطح',
       kpiAvgLstSub: 'الذروة الصيفية',
       kpiAvgNdvi: 'متوسط الغطاء النباتي',
       kpiAvgNdviSub: 'مؤشر NDVI',
-      kpiDisplayed: 'المواقع المعروضة',
+      kpiDisplayed: 'الخلايا المعروضة',
       kpiDisplayedSub: 'من إجمالي',
-      filtersTitle: 'تصفية المواقع',
+      filtersTitle: 'تصفية الخلايا',
       resetFilters: 'إعادة ضبط',
       filterAll: 'الكل',
       filterPriorityLabel: 'مستوى الأولوية',
@@ -174,39 +290,130 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         medium: 'متوسطة',
         low: 'منخفضة',
       },
-      filterSideLabel: 'جانب المدينة',
+      filterSideLabel: 'النطاق الجغرافي',
       filterWaterLabel: 'توفر المياه والري',
-      topZonesTitle: 'أعلى 3 مناطق أولوية',
-      topZonesSubtitle: 'انقر للانتقال إلى الموقع وفتح تفاصيله',
-      emptyTitle: 'لا توجد مناطق مطابقة للفلاتر الحالية',
-      emptyDescription: 'جرّب تغيير معايير التصفية أو إعادة ضبط الفلاتر لعرض جميع المواقع.',
+      topZonesTitle: 'أعلى 3 خلايا أولوية',
+      topZonesSubtitle: 'انقر للانتقال إلى الموقع وفتح بطاقة القرار',
+      emptyTitle: 'لا توجد خلايا مطابقة للفلاتر الحالية',
+      emptyDescription: 'عدّل معايير التصفية أو أعد ضبط الفلاتر لعرض جميع الخلايا.',
       flyToHint: 'انتقال',
       downloadsTitle: 'بيانات مفتوحة للتحكيم',
-      downloadsSubtitle: 'Sentinel-2 · Landsat 8/9 · ESA WorldCover (750m)',
-      downloadGeoJson: 'تحميل GeoJSON',
+      downloadsSubtitle: 'Sentinel-2 · Landsat 8/9 · Sentinel-5P',
+      downloadGeoJson: 'GeoJSON',
       downloadCsv: 'تحميل CSV',
     },
     popup: {
       priorityScore: 'درجة الأولوية',
-      ndvi: 'مؤشر الغطاء النباتي (NDVI)',
-      lst: 'حرارة السطح الصيفية',
-      popProximity: 'القرب السكاني والمرافق',
+      primaryHazard: 'المشكلة الأولى',
+      intervention: 'التدخل المقترح',
+      ndvi: 'NDVI',
+      lst: 'LST',
+      no2: 'NO₂',
+      aerAi: 'AER_AI',
+      popSum: 'السكان',
+      popProximity: 'القرب السكاني',
       urbanExposure: 'التعرض العمراني',
-      waterAccess: 'قابلية الري والمياه',
-      recommendedSpecies: 'الأشجار المحلية المقترحة',
-      notes: 'الملاحظة الميدانية',
+      waterAccess: 'توفر المياه',
+      recommendedSpecies: 'الأشجار العراقية المقاومة للجفاف',
+      notes: 'ملاحظة التدخل',
       coordinates: 'الإحداثيات',
+      simulateImpactBtn: 'احسب أثر التشجير هنا',
       reportBadge: 'مقترح مجتمعي',
       reportWaterYes: 'يتوفر مصدر ري قريب',
       reportWaterNo: 'لا يتوفر مصدر ري قريب',
     },
+    auth: {
+      signInBtn: 'دخول بحساب Google',
+      signOutBtn: 'خروج',
+      signingIn: 'جارٍ الدخول...',
+      adminBadge: 'مشرف',
+      popupBlocked: 'تم حظر نافذة تسجيل الدخول من المتصفح. يرجى السماح بالنوافذ المنبثقة والمحاولة مجدداً.',
+      signInFailed: 'تعذّر تسجيل الدخول بحساب Google. يرجى المحاولة مرة أخرى.',
+      signOutFailed: 'تعذّر تسجيل الخروج. يرجى المحاولة مرة أخرى.',
+      signInToSubmitTitle: 'سجّل الدخول لإرسال مقترح جديد',
+      signInToSubmitDesc: 'نستخدم حساب Google لحفظ مقترحاتك ومتابعة حالتها وإظهارها للمشرفين بأمان.',
+      verifyEmailNotice: 'يجب التحقق من البريد الإلكتروني لحسابك قبل إرسال المقترحات.',
+    },
+    admin: {
+      openBtn: 'لوحة المشرف',
+      title: 'مراجعة مقترحات المواطنين',
+      subtitle: 'اعتماد أو رفض أو حذف مواقع التشجير المرسلة إلى Firestore',
+      closeAria: 'إغلاق لوحة المشرف',
+      kpiTotal: 'الإجمالي',
+      kpiPending: 'بانتظار المراجعة',
+      kpiApproved: 'معتمد',
+      kpiRejected: 'مرفوض',
+      searchPlaceholder: 'بحث باسم الحي أو الوصف أو المرسل...',
+      allRegions: 'كل المناطق',
+      filterAll: 'الكل',
+      emptyPending: 'لا توجد مقترحات قيد المراجعة حالياً.',
+      emptyFiltered: 'لا توجد مقترحات مطابقة لخيارات البحث والتصفية.',
+      accessDeniedTitle: 'وصول مقيد للمشرفين فقط',
+      accessDeniedDesc: 'هذه اللوحة متاحة فقط لحسابات المشرفين الموثّقين.',
+      waterYes: 'ري قريب متوفر',
+      waterNo: 'لا يتوفر ري قريب',
+      submittedBy: 'المرسل',
+      approve: 'اعتماد',
+      reject: 'رفض',
+      reopenPending: 'إرجاع للمراجعة',
+      locate: 'عرض على الخريطة',
+      delete: 'حذف',
+      confirmDelete: 'تأكيد الحذف',
+      cancel: 'إلغاء',
+      approvedToast: 'تم اعتماد المقترح وأصبح ظاهراً للجميع على الخريطة.',
+      rejectedToast: 'تم رفض المقترح.',
+      reopenedToast: 'تمت إعادة المقترح إلى حالة "قيد المراجعة".',
+      deletedToast: 'تم حذف المقترح من قاعدة البيانات.',
+      actionError: 'تعذّر تحديث حالة المقترح. يرجى التحقق من الصلاحيات والمحاولة مجدداً.',
+      firestoreNote: 'متزامن لحظياً مع مجموعة citizen_reports في Firebase Firestore.',
+    },
+    calculator: {
+      openBtn: 'حاسبة الأثر',
+      title: 'حاسبة أثر التشجير والمياه والتبريد',
+      subtitle: 'تقديرات تخطيطية واقعية لمناخ العراق شبه الجاف والأشجار المحلية',
+      closeAria: 'إغلاق حاسبة الأثر',
+      linkedZone: 'الموقع المرتبط',
+      customSite: 'تقدير عام للمنطقة',
+      treeCountLabel: 'عدد الأشجار المخطط زراعتها',
+      speciesMixLabel: 'نوع التركيبة الشجرية',
+      irrigationLabel: 'نظام الري المقترح',
+      speciesMixes: {
+        native_mix: 'مزيج عراقي مقاوم للجفاف',
+        sidr_olive: 'سدر وزيتون للتظليل',
+        windbreak_belt: 'حزام مصدّ للغبار (أثل وكالبتوس)',
+        shade_street: 'أشجار شوارع ومدارس (نيم وألبيزيا)',
+      },
+      irrigationModes: {
+        drip: 'ري بالتنقيط (الأكثر كفاءة)',
+        treated_greywater: 'مياه رمادية معالجة + تنقيط',
+        surface: 'ري سطحي تقليدي',
+      },
+      kpiCooling: 'التبريد الموضعي المتوقع',
+      kpiCoolingSub: 'انخفاض تقريبي بحرارة السطح (Δ°C)',
+      kpiWater: 'احتياج الري الصيفي',
+      kpiWaterSub: 'متر مكعب / أسبوع (ذروة الصيف)',
+      kpiCo2: 'امتصاص الكربون السنوي',
+      kpiCo2Sub: 'طن CO₂ / سنة عند البلوغ',
+      kpiCanopy: 'المساحة المظللة المتوقعة',
+      kpiCanopySub: 'م² مظللة عند نضج التاج',
+      waterFitHigh: 'المياه في هذه الخلية مرتفعة — مناسبة جداً للبدء الفوري.',
+      waterFitMedium: 'المياه متوسطة — يُنصح بالري بالتنقيط ومواد حفظ الرطوبة.',
+      waterFitLow: 'المياه منخفضة — اختر السدر والأثل مع خطة مياه رمادية أو صهاريج.',
+      dustReduction: 'القدرة النسبية على صد الغبار',
+      carsOffset: 'يعادل انبعاثات سيارات/سنة تقريباً',
+      recommendedNote: 'الأشجار الموصى بها للموقع:',
+      methodologyNote: 'تقديرات تخطيطية تقريبية مبنية على معدلات الغابات الحضرية في البيئات شبه الجافة وليست قياسات ميدانية نهائية.',
+      resetZoneBtn: 'تقدير عام',
+    },
     report: {
       title: 'اقتراح موقع تشجير جديد',
-      subtitle: 'انقر على الخريطة لتحديد الإحداثيات ثم أرسل تفاصيل الموقع',
+      subtitle: 'حدّد الموقع بالنقر على الخريطة ثم أرسل التفاصيل للمراجعة',
       closeAria: 'إغلاق نموذج الاقتراح',
-      pickHint: 'اضغط على أي مكان في الخريطة لتحديد الموقع المقترح',
-      pickActive: 'وضع الالتقاط نشط — انقر الآن على الخريطة',
+      pickHint: 'اضغط "تحديد على الخريطة" ثم انقر على الموقع المطلوب',
+      pickActive: 'وضع التقاط الموقع نشط — انقر الآن على الخريطة',
       pickButton: 'تحديد على الخريطة',
+      cancelPick: 'إلغاء',
+      regionLabel: 'المنطقة المستهدفة',
       coordsLabel: 'الإحداثيات المختارة',
       coordsEmpty: 'لم يتم اختيار موقع بعد',
       districtLabel: 'اسم الحي أو المدرسة',
@@ -219,28 +426,40 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         park: 'حديقة / متنزه',
       },
       waterNearbyLabel: 'يتوفر مصدر مياه أو ري قريب',
-      waterNearbyHint: 'يساعد في تحديد أولوية الصيانة والري الأولي',
+      waterNearbyHint: 'يساعد في تحديد خطة الري الأولي والصيانة',
       descriptionLabel: 'وصف مختصر للموقع',
       descriptionPlaceholder: 'مثال: مساحة مكشوفة تتعرض للشمس طوال النهار ومناسبة لـ 15 شجرة سدر...',
       submitBtn: 'إرسال المقترح',
       submittingBtn: 'جارٍ الحفظ...',
       validationCoords: 'يرجى النقر على الخريطة لتحديد إحداثيات الموقع أولاً.',
+      validationBounds: 'يجب أن يقع الموقع المختار داخل حدود العراق الجغرافية.',
       validationDistrict: 'يرجى إدخال اسم الحي أو الموقع (حرفان على الأقل).',
       validationDescription: 'يرجى كتابة وصف مختصر لا يقل عن 5 أحرف.',
-      successLocal: 'تم حفظ المقترح محلياً في المتصفح بحالة "قيد المراجعة".',
-      successSupabase: 'تم إرسال المقترح وحفظه بنجاح بحالة "قيد المراجعة".',
-      storageNoteLocal: 'وضع الحفظ المحلي (localStorage) — يمكن ربط Supabase لاحقاً.',
-      storageNoteSupabase: 'متصل بقاعدة بيانات Supabase (سياسات RLS مفعّلة).',
-      recentTitle: 'المقترحات المحفوظة',
-      emptyReports: 'لا توجد مقترحات مجتمعية مضافة بعد.',
+      successSaved: 'تم حفظ المقترح في قاعدة البيانات السحابية بحالة "قيد المراجعة".',
+      successUpdated: 'تم تحديث بيانات مقترحك قيد المراجعة بنجاح.',
+      successModerated: 'تم تحديث حالة المقترح بنجاح.',
+      successDeleted: 'تم حذف المقترح بنجاح.',
+      actionFailed: 'تعذّر تنفيذ العملية في قاعدة البيانات. يرجى المحاولة لاحقاً.',
+      storageNoteFirestore: 'محفوظ بشكل فوري وآمن في Firebase Firestore.',
+      recentTitle: 'المقترحات المجتمعية',
+      emptyReports: 'لا توجد مقترحات مرئية حالياً.',
+      byAuthor: 'بواسطة',
+      editBtn: 'تعديل',
+      editingBanner: 'أنت تعدّل مقترحاً قيد المراجعة — التغييرات تحفظ مباشرة على نفس السجل.',
+      saveChangesBtn: 'حفظ التعديلات',
+      cancelEditBtn: 'إلغاء التعديل',
+      approveBtn: 'اعتماد',
+      rejectBtn: 'رفض',
+      deleteBtn: 'حذف',
       statusLabels: {
         pending: 'قيد المراجعة',
         approved: 'معتمد',
         rejected: 'مرفوض',
       },
+      dismissToastAria: 'إخفاء الإشعار',
     },
     states: {
-      loading: 'جارٍ تحميل بيانات شبكة الأقمار الصناعية للموصل...',
+      loading: 'جارٍ تحميل بيانات الأقمار الصناعية...',
       errorTitle: 'تعذّر تحميل بيانات الخريطة',
       errorDescription: 'يرجى التحقق من توفر ملف البيانات ثم المحاولة مجدداً.',
       retry: 'إعادة المحاولة',
@@ -249,20 +468,31 @@ export const TRANSLATIONS: Record<Language, Translations> = {
   },
   en: {
     appTitle: 'Nineveh Smart Afforestation Map',
-    appSubtitle: 'Urban Afforestation Priority Model — Mosul',
+    appSubtitle: 'Multi-Hazard Climate & Afforestation Priority — Iraq',
     mockBadge: 'Preliminary Simulated Data (MVP)',
     satelliteBadge: 'Real Satellite Data · Summer 2026',
     langToggle: 'AR',
     langToggleAria: 'التبديل إلى اللغة العربية',
     suggestSiteBtn: 'Suggest Site',
-    basemapLabel: 'Basemap',
+    basemapLabel: 'Map',
     basemaps: {
       light: 'Light',
       dark: 'Dark',
       satellite: 'Satellite',
     },
-    legendTitle: 'Afforestation Priority Index',
-    legendSubtitle: 'NDVI + Surface Heat + Urban Exposure',
+    regionsGroupAria: 'Select city or governorate',
+    layersGroupAria: 'Select environmental hazard layer',
+    focusTop15: 'Top 15 Sites',
+    focusAllPrefix: 'Full Grid',
+    national: {
+      title: 'National Snapshot',
+      subtitle: 'Observed satellite averages · click to jump',
+      highestHeat: 'Highest Heat',
+      highestAir: 'Highest NO₂',
+      highestDust: 'Highest Dust',
+      highestPriority: 'Top Priority',
+      jumpHint: 'View on map',
+    },
     priorityLevels: {
       critical: 'Critical Priority',
       medium: 'Medium Priority',
@@ -274,17 +504,17 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       low: '0 – 44',
     },
     sides: {
-      east: 'East Bank (Left Side)',
-      west: 'West Bank (Right Side)',
+      east: 'East Sector / Left Bank',
+      west: 'West Sector / Right Bank',
     },
     sidesShort: {
-      east: 'East Bank',
-      west: 'West Bank',
+      east: 'East Sector',
+      west: 'West Sector',
     },
     waterLevels: {
-      high: 'High Water Access',
-      medium: 'Medium Water Access',
-      low: 'Low Water Access',
+      high: 'High',
+      medium: 'Medium',
+      low: 'Low',
     },
     waterShort: {
       high: 'High',
@@ -294,8 +524,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     bento: {
       mobileToggleShow: 'Stats & Filters',
       mobileToggleHide: 'Hide Panel',
-      statsSummary: 'shown',
-      kpiCritical: 'Critical Zones',
+      statsSummary: 'cells shown',
+      kpiCritical: 'Critical Cells',
       kpiCriticalSub: 'Score 70+ priority',
       kpiAvgLst: 'Avg Surface Temp',
       kpiAvgLstSub: 'Summer thermal mean',
@@ -312,7 +542,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         medium: 'Medium',
         low: 'Low',
       },
-      filterSideLabel: 'Mosul Bank',
+      filterSideLabel: 'Sector',
       filterWaterLabel: 'Water Availability',
       topZonesTitle: 'Top 3 Priority Cells',
       topZonesSubtitle: 'Click any cell to fly to location and inspect',
@@ -320,31 +550,122 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       emptyDescription: 'Adjust your filter combination or reset filters to view all cells.',
       flyToHint: 'Locate',
       downloadsTitle: 'Open Data for Judges',
-      downloadsSubtitle: 'Sentinel-2 · Landsat 8/9 · ESA WorldCover (750m)',
-      downloadGeoJson: 'Download GeoJSON',
+      downloadsSubtitle: 'Sentinel-2 · Landsat 8/9 · Sentinel-5P',
+      downloadGeoJson: 'GeoJSON',
       downloadCsv: 'Download CSV',
     },
     popup: {
       priorityScore: 'Priority Score',
-      ndvi: 'Vegetation Index (NDVI)',
-      lst: 'Summer Surface Temp',
+      primaryHazard: 'Primary Hazard',
+      intervention: 'Recommended Action',
+      ndvi: 'NDVI',
+      lst: 'LST',
+      no2: 'NO₂',
+      aerAi: 'AER_AI',
+      popSum: 'Pop',
       popProximity: 'Population Proximity',
       urbanExposure: 'Urban Exposure',
-      waterAccess: 'Irrigation Feasibility',
-      recommendedSpecies: 'Recommended Native Species',
-      notes: 'Site Assessment',
+      waterAccess: 'Water Access',
+      recommendedSpecies: 'Drought-Resistant Iraqi Species',
+      notes: 'Action Note',
       coordinates: 'Coordinates',
+      simulateImpactBtn: 'Estimate Planting Impact',
       reportBadge: 'Community Suggestion',
       reportWaterYes: 'Nearby irrigation available',
       reportWaterNo: 'No nearby water source',
     },
+    auth: {
+      signInBtn: 'Sign in with Google',
+      signOutBtn: 'Sign out',
+      signingIn: 'Signing in...',
+      adminBadge: 'Admin',
+      popupBlocked: 'Sign-in popup was blocked by your browser. Please allow popups and try again.',
+      signInFailed: 'Unable to sign in with Google. Please try again.',
+      signOutFailed: 'Unable to sign out right now. Please try again.',
+      signInToSubmitTitle: 'Sign in to submit a site',
+      signInToSubmitDesc: 'We use Google Sign-In so you can track your pending reports and keep moderation secure.',
+      verifyEmailNotice: 'A verified Google email address is required before submitting reports.',
+    },
+    admin: {
+      openBtn: 'Admin Panel',
+      title: 'Citizen Reports Moderation',
+      subtitle: 'Review, approve, reject, or delete community submissions stored in Firestore',
+      closeAria: 'Close admin panel',
+      kpiTotal: 'Total',
+      kpiPending: 'Pending',
+      kpiApproved: 'Approved',
+      kpiRejected: 'Rejected',
+      searchPlaceholder: 'Search by district, description, or author...',
+      allRegions: 'All regions',
+      filterAll: 'All',
+      emptyPending: 'No pending reports awaiting review right now.',
+      emptyFiltered: 'No reports match the current filters or search query.',
+      accessDeniedTitle: 'Administrator Access Required',
+      accessDeniedDesc: 'This moderation panel is restricted to verified administrator accounts.',
+      waterYes: 'Nearby water available',
+      waterNo: 'No nearby water source',
+      submittedBy: 'Submitted by',
+      approve: 'Approve',
+      reject: 'Reject',
+      reopenPending: 'Move to Pending',
+      locate: 'Locate on Map',
+      delete: 'Delete',
+      confirmDelete: 'Confirm Delete',
+      cancel: 'Cancel',
+      approvedToast: 'Report approved and now publicly visible on the map.',
+      rejectedToast: 'Report rejected.',
+      reopenedToast: 'Report moved back to pending review.',
+      deletedToast: 'Report deleted from Firestore.',
+      actionError: 'Could not update the report. Please verify permissions and try again.',
+      firestoreNote: 'Synced in real time with the citizen_reports collection in Firebase Firestore.',
+    },
+    calculator: {
+      openBtn: 'Impact Calc',
+      title: 'Planting, Water & Cooling Calculator',
+      subtitle: 'Planning estimates calibrated for Iraq semi-arid urban forestry',
+      closeAria: 'Close impact calculator',
+      linkedZone: 'Linked Zone',
+      customSite: 'Region-wide estimate',
+      treeCountLabel: 'Number of Trees Planned',
+      speciesMixLabel: 'Species Profile',
+      irrigationLabel: 'Irrigation Method',
+      speciesMixes: {
+        native_mix: 'Drought-Resistant Native Mix',
+        sidr_olive: 'Sidr & Olive Shade Canopy',
+        windbreak_belt: 'Dust Windbreak Belt (Tamarisk/Eucalyptus)',
+        shade_street: 'Street & School Shade (Neem/Albizia)',
+      },
+      irrigationModes: {
+        drip: 'Drip Irrigation (Most Efficient)',
+        treated_greywater: 'Treated Greywater + Drip',
+        surface: 'Traditional Surface Irrigation',
+      },
+      kpiCooling: 'Est. Localized Cooling',
+      kpiCoolingSub: 'Approx. surface temp delta (Δ°C)',
+      kpiWater: 'Peak Summer Water',
+      kpiWaterSub: 'm³ / week (summer peak)',
+      kpiCo2: 'Annual CO₂ Capture',
+      kpiCo2Sub: 'tons CO₂ / year at maturity',
+      kpiCanopy: 'Mature Canopy Shade',
+      kpiCanopySub: 'm² shaded at full canopy',
+      waterFitHigh: 'High water access — well suited for immediate planting.',
+      waterFitMedium: 'Medium water access — use drip irrigation and mulching.',
+      waterFitLow: 'Low water access — prioritize Sidr/Tamarisk with greywater or scheduled tankers.',
+      dustReduction: 'Relative Dust Capture Index',
+      carsOffset: 'Approx. passenger cars offset / yr',
+      recommendedNote: 'Recommended species for site:',
+      methodologyNote: 'Planning-level estimates based on semi-arid urban forestry averages rather than measured field outcomes.',
+      resetZoneBtn: 'Clear Zone',
+    },
     report: {
       title: 'Suggest a Planting Site',
-      subtitle: 'Click on the map to pick coordinates and submit site details',
+      subtitle: 'Pick coordinates on the map and submit details for review',
       closeAria: 'Close report form',
-      pickHint: 'Click anywhere on the map to capture coordinates',
+      pickHint: 'Click "Pick on Map" then tap anywhere on the map',
       pickActive: 'Pick mode active — click on the map now',
       pickButton: 'Pick on Map',
+      cancelPick: 'Cancel',
+      regionLabel: 'Target Region',
       coordsLabel: 'Selected Coordinates',
       coordsEmpty: 'No location selected yet',
       districtLabel: 'District or School Name',
@@ -363,22 +684,34 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       submitBtn: 'Submit Suggestion',
       submittingBtn: 'Saving...',
       validationCoords: 'Please click on the map to pick site coordinates first.',
+      validationBounds: 'The selected location must lie within Iraq geographic bounds.',
       validationDistrict: 'Please enter a district or site name (at least 2 characters).',
       validationDescription: 'Please provide a brief description (at least 5 characters).',
-      successLocal: 'Saved locally in your browser with status "pending".',
-      successSupabase: 'Submitted and saved to Supabase with status "pending".',
-      storageNoteLocal: 'Using localStorage fallback — optional Supabase ready.',
-      storageNoteSupabase: 'Connected to Supabase (RLS enabled, pending moderation).',
-      recentTitle: 'Saved Suggestions',
-      emptyReports: 'No community suggestions submitted yet.',
+      successSaved: 'Saved to Firebase Firestore with status "pending".',
+      successUpdated: 'Your pending report was updated successfully.',
+      successModerated: 'Report status updated successfully.',
+      successDeleted: 'Report deleted successfully.',
+      actionFailed: 'Database operation failed. Please try again.',
+      storageNoteFirestore: 'Synced in real time with Firebase Firestore.',
+      recentTitle: 'Community Suggestions',
+      emptyReports: 'No visible community suggestions yet.',
+      byAuthor: 'by',
+      editBtn: 'Edit',
+      editingBanner: 'Editing a pending report — changes update the existing record.',
+      saveChangesBtn: 'Save Changes',
+      cancelEditBtn: 'Cancel Edit',
+      approveBtn: 'Approve',
+      rejectBtn: 'Reject',
+      deleteBtn: 'Delete',
       statusLabels: {
         pending: 'Pending',
         approved: 'Approved',
         rejected: 'Rejected',
       },
+      dismissToastAria: 'Dismiss notification',
     },
     states: {
-      loading: 'Loading Mosul satellite priority grid...',
+      loading: 'Loading satellite multi-hazard grid...',
       errorTitle: 'Unable to load zone dataset',
       errorDescription: 'Please verify the data file is accessible and try again.',
       retry: 'Retry',

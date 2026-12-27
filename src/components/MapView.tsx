@@ -1,7 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type L from 'leaflet';
-import { ChevronDown, ChevronUp, Crosshair, Layers } from 'lucide-react';
+import {
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  Crosshair,
+  Droplets,
+  Flame,
+  Layers,
+  MapPin,
+  ShieldAlert,
+  Sprout,
+  Wind,
+  X,
+} from 'lucide-react';
 import {
   CircleMarker,
   MapContainer,
@@ -15,19 +28,19 @@ import {
 import { TRANSLATIONS } from '../lib/i18n';
 import {
   getLayerColor,
+  HAZARD_LAYER_MAP,
   HAZARD_LAYERS,
   INTERVENTION_LABELS,
   PRIMARY_HAZARD_LABELS,
   REGION_MAP,
   REGIONS,
 } from '../lib/multihazard';
-import { getPriorityColor, PRIORITY_COLORS, WATER_TEXT_CLASSES } from '../lib/scoring';
+import { getPriorityColor, WATER_TEXT_CLASSES } from '../lib/scoring';
 import type {
   BasemapId,
   CitizenReport,
   HazardLayer,
   Language,
-  PriorityLevel,
   RegionKey,
   Zone,
 } from '../types';
@@ -45,14 +58,14 @@ interface MapViewProps {
   selectedZone: Zone | null;
   selectionTick: number;
   onSelectZone: (zone: Zone) => void;
+  onSimulateImpact: (zone: Zone) => void;
   reports: CitizenReport[];
+  reportFocusTarget?: { id: string; lat: number; lng: number; tick: number } | null;
   pickMode: boolean;
+  onCancelPickMode: () => void;
   draftCoords: { lat: number; lng: number } | null;
   onPickLocation: (coords: { lat: number; lng: number }) => void;
 }
-
-const MOSUL_CENTER: [number, number] = [36.3489, 43.1577];
-const DEFAULT_ZOOM = 12;
 
 interface BasemapConfig {
   id: BasemapId;
@@ -88,13 +101,54 @@ const BASEMAPS: Record<BasemapId, BasemapConfig> = {
   },
 };
 
-const PRIORITY_ORDER: PriorityLevel[] = ['critical', 'medium', 'low'];
+function safeFlyTo(
+  map: L.Map,
+  center: [number, number],
+  zoom: number,
+  duration: number
+): void {
+  const [lat, lng] = center;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(zoom)) {
+    return;
+  }
 
-interface MapFlyControllerProps {
-  lang: Language;
-  selectedZone: Zone | null;
-  selectionTick: number;
-  layerRefs: React.RefObject<Record<string, L.Layer | null>>;
+  let size = map.getSize();
+  if (size.x <= 0 || size.y <= 0) {
+    map.invalidateSize({ animate: false });
+    size = map.getSize();
+  }
+
+  if (size.x <= 0 || size.y <= 0) {
+    map.setView([lat, lng], zoom, { animate: false });
+    return;
+  }
+
+  const currentCenter = map.getCenter();
+  const currentZoom = map.getZoom();
+  const latDiff = Math.abs(currentCenter.lat - lat);
+  const lngDiff = Math.abs(currentCenter.lng - lng);
+  const zoomDiff = Math.abs(currentZoom - zoom);
+
+  if (
+    !Number.isFinite(currentCenter.lat) ||
+    !Number.isFinite(currentCenter.lng) ||
+    !Number.isFinite(currentZoom)
+  ) {
+    map.setView([lat, lng], zoom, { animate: false });
+    return;
+  }
+
+  // Already at target — avoid Leaflet flyTo division-by-zero edge cases
+  if (latDiff < 1e-5 && lngDiff < 1e-5 && zoomDiff < 0.05) {
+    return;
+  }
+
+  try {
+    map.stop();
+    map.flyTo([lat, lng], zoom, { duration });
+  } catch {
+    map.setView([lat, lng], zoom, { animate: false });
+  }
 }
 
 function MapFlyController({
@@ -102,13 +156,18 @@ function MapFlyController({
   selectedZone,
   selectionTick,
   layerRefs,
-}: MapFlyControllerProps) {
+}: {
+  lang: Language;
+  selectedZone: Zone | null;
+  selectionTick: number;
+  layerRefs: React.RefObject<Record<string, L.Layer | null>>;
+}) {
   const map = useMap();
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
       map.invalidateSize();
-    }, 50);
+    }, 60);
     return () => window.clearTimeout(timer);
   }, [map, lang]);
 
@@ -116,17 +175,22 @@ function MapFlyController({
     if (!selectedZone || selectionTick === 0) return;
 
     const targetLatLng: [number, number] = [selectedZone.lat, selectedZone.lng];
-    const targetZoom = 14;
+    const targetZoom = selectedZone.region === 'nineveh' ? 10 : 14;
 
     const openTargetPopup = () => {
-      const layer = layerRefs.current[selectedZone.id] as (L.Layer & { openPopup?: () => void }) | null;
+      const layer = layerRefs.current[selectedZone.id] as
+        | (L.Layer & { openPopup?: () => void })
+        | null;
       if (layer && typeof layer.openPopup === 'function') {
         layer.openPopup();
       }
     };
 
     const currentCenter = map.getCenter();
-    const distance = currentCenter.distanceTo(targetLatLng);
+    const distance =
+      Number.isFinite(currentCenter.lat) && Number.isFinite(currentCenter.lng)
+        ? currentCenter.distanceTo(targetLatLng)
+        : Infinity;
 
     if (distance < 25 && map.getZoom() >= targetZoom) {
       openTargetPopup();
@@ -141,14 +205,14 @@ function MapFlyController({
     };
 
     map.once('moveend', onMoveEnd);
-    map.flyTo(targetLatLng, targetZoom, { duration: 0.85 });
+    safeFlyTo(map, targetLatLng, targetZoom, 0.75);
 
     const timer = window.setTimeout(() => {
       if (!handled) {
         handled = true;
         openTargetPopup();
       }
-    }, 1000);
+    }, 950);
 
     return () => {
       map.off('moveend', onMoveEnd);
@@ -159,12 +223,98 @@ function MapFlyController({
   return null;
 }
 
-interface MapClickPickerProps {
-  pickMode: boolean;
-  onPickLocation: (coords: { lat: number; lng: number }) => void;
+function MapRegionFlyController({ region }: { region: RegionKey }) {
+  const map = useMap();
+  const prevRegionRef = useRef<RegionKey>(region);
+
+  useEffect(() => {
+    if (prevRegionRef.current === region) {
+      return;
+    }
+    prevRegionRef.current = region;
+    const meta = REGION_MAP[region];
+    safeFlyTo(map, meta.center, meta.zoom, 0.65);
+  }, [map, region]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        map.stop();
+      } catch {
+        // Ignore if map was already torn down
+      }
+    };
+  }, [map]);
+
+  return null;
 }
 
-function MapClickPicker({ pickMode, onPickLocation }: MapClickPickerProps) {
+function MapReportFlyController({
+  target,
+  reportLayerRefs,
+}: {
+  target?: { id: string; lat: number; lng: number; tick: number } | null;
+  reportLayerRefs: React.RefObject<Record<string, L.Layer | null>>;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (!target || target.tick === 0) return;
+
+    const openPopup = () => {
+      const layer = reportLayerRefs.current[target.id] as
+        | (L.Layer & { openPopup?: () => void })
+        | null;
+      if (layer && typeof layer.openPopup === 'function') {
+        layer.openPopup();
+      }
+    };
+
+    const coords: [number, number] = [target.lat, target.lng];
+    const currentCenter = map.getCenter();
+    const distance =
+      Number.isFinite(currentCenter.lat) && Number.isFinite(currentCenter.lng)
+        ? currentCenter.distanceTo(coords)
+        : Infinity;
+
+    if (distance < 30 && map.getZoom() >= 14) {
+      openPopup();
+      return;
+    }
+
+    let handled = false;
+    const onMoveEnd = () => {
+      if (handled) return;
+      handled = true;
+      openPopup();
+    };
+
+    map.once('moveend', onMoveEnd);
+    safeFlyTo(map, coords, 15, 0.7);
+
+    const timer = window.setTimeout(() => {
+      if (!handled) {
+        handled = true;
+        openPopup();
+      }
+    }, 950);
+
+    return () => {
+      map.off('moveend', onMoveEnd);
+      window.clearTimeout(timer);
+    };
+  }, [map, target, reportLayerRefs]);
+
+  return null;
+}
+
+function MapClickPicker({
+  pickMode,
+  onPickLocation,
+}: {
+  pickMode: boolean;
+  onPickLocation: (coords: { lat: number; lng: number }) => void;
+}) {
   useMapEvents({
     click(e) {
       if (!pickMode) return;
@@ -174,12 +324,29 @@ function MapClickPicker({ pickMode, onPickLocation }: MapClickPickerProps) {
   return null;
 }
 
+function getLayerIcon(layer: HazardLayer) {
+  switch (layer) {
+    case 'heat':
+      return <Flame className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+    case 'dust':
+      return <Wind className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+    case 'air':
+      return <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+    case 'water':
+      return <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+    default:
+      return <Sprout className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
+  }
+}
+
 function ZonePopupContent({
   zone,
   lang,
+  onSimulateImpact,
 }: {
   zone: Zone;
   lang: Language;
+  onSimulateImpact: (zone: Zone) => void;
 }) {
   const t = TRANSLATIONS[lang];
   const isRtl = lang === 'ar';
@@ -187,107 +354,165 @@ function ZonePopupContent({
   const zoneName = lang === 'ar' ? zone.name_ar : zone.name_en;
   const species =
     lang === 'ar' ? zone.recommended_species_ar : zone.recommended_species_en;
-  const notes = lang === 'ar' ? zone.notes_ar : zone.notes_en;
 
   return (
     <div dir={isRtl ? 'rtl' : 'ltr'} className="text-start text-slate-900">
-      {/* Header section */}
-      <div className="border-b border-slate-200/80 px-4 pt-3.5 pb-3">
-        <div className="pe-6">
-          <h2 className="text-sm font-bold leading-snug text-slate-900">
-            {zoneName}
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">{t.sides[zone.side]}</p>
+      {/* Executive Score Header */}
+      <div className="border-b border-slate-200/80 bg-gradient-to-b from-slate-50 to-white px-4 pt-3.5 pb-3">
+        <div className="pe-7">
+          <h2 className="text-sm font-bold leading-snug text-slate-900">{zoneName}</h2>
+          <p className="mt-0.5 text-[11px] font-medium text-slate-500">
+            {t.sides[zone.side]}
+          </p>
         </div>
 
-        <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-100 pt-2.5">
+        <div className="mt-3 flex items-end justify-between gap-3">
           <div>
             <span className="block text-[11px] font-medium text-slate-500">
               {t.popup.priorityScore}
             </span>
-            <span
-              className="font-mono-tabular inline-block text-xl font-bold text-slate-900"
-              dir="ltr"
-            >
-              {zone.priority_score}
-              <span className="text-xs font-normal text-slate-400"> / 100</span>
-            </span>
+            <div className="mt-0.5 flex items-baseline gap-1" dir="ltr">
+              <span
+                className="font-mono-tabular text-3xl font-bold leading-none tracking-tight"
+                style={{ color }}
+              >
+                {zone.priority_score}
+              </span>
+              <span className="font-mono-tabular text-xs font-medium text-slate-500">
+                / 100
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-semibold">
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-xs font-bold" style={{ color }}>
+              {t.priorityLevels[zone.priority_level]}
+            </span>
             <span
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-              aria-hidden="true"
-            />
-            <span style={{ color }}>{t.priorityLevels[zone.priority_level]}</span>
+              className={`text-[11px] font-semibold ${WATER_TEXT_CLASSES[zone.water_access]}`}
+            >
+              {t.popup.waterAccess}: {t.waterLevels[zone.water_access]}
+            </span>
           </div>
+        </div>
+
+        {/* Calibrated score meter */}
+        <div
+          className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80"
+          role="meter"
+          aria-valuenow={zone.priority_score}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={t.popup.priorityScore}
+        >
+          <div
+            className="h-full rounded-full transition-transform duration-200"
+            style={{
+              width: `${Math.min(100, Math.max(0, zone.priority_score))}%`,
+              backgroundColor: color,
+            }}
+          />
         </div>
       </div>
 
-      {/* Scientific Metrics Grid */}
-      <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 border-b border-slate-200/80 bg-slate-50/70 rtl:divide-x-reverse">
-        <div className="px-3.5 py-2">
-          <span className="block text-[11px] text-slate-500">{t.popup.ndvi}</span>
-          <span
-            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
-            dir="ltr"
-          >
-            {zone.ndvi.toFixed(3)}
+      {/* Scientific Metrics Grid (strictly dir="ltr" on numbers & units) */}
+      <div className="grid grid-cols-3 divide-x divide-y divide-slate-100 border-b border-slate-200/80 bg-slate-50/70 text-center rtl:divide-x-reverse">
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500" dir="ltr">
+            {t.popup.lst}
           </span>
-        </div>
-        <div className="px-3.5 py-2">
-          <span className="block text-[11px] text-slate-500">{t.popup.lst}</span>
           <span
-            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-slate-900"
             dir="ltr"
           >
             {zone.lst_c.toFixed(1)} °C
           </span>
         </div>
-        <div className="px-3.5 py-2">
-          <span className="block text-[11px] text-slate-500">
+
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500" dir="ltr">
+            {t.popup.ndvi}
+          </span>
+          <span
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-emerald-800"
+            dir="ltr"
+          >
+            {zone.ndvi.toFixed(3)}
+          </span>
+        </div>
+
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500" dir="ltr">
+            {t.popup.no2}
+          </span>
+          <span
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-purple-900"
+            dir="ltr"
+          >
+            {zone.no2_umol_m2 !== undefined ? `${zone.no2_umol_m2.toFixed(0)}` : '—'}
+            {zone.no2_umol_m2 !== undefined && (
+              <span className="text-[9px] font-medium text-slate-500"> μmol/m²</span>
+            )}
+          </span>
+        </div>
+
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500" dir="ltr">
+            {t.popup.aerAi}
+          </span>
+          <span
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-amber-900"
+            dir="ltr"
+          >
+            {zone.aer_ai !== undefined ? zone.aer_ai.toFixed(2) : '—'}
+          </span>
+        </div>
+
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500">
+            {t.popup.popSum}
+          </span>
+          <span
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-sky-900"
+            dir="ltr"
+          >
+            {zone.pop_sum !== undefined ? zone.pop_sum.toLocaleString() : '—'}
+          </span>
+        </div>
+
+        <div className="px-2 py-2">
+          <span className="block text-[10px] font-semibold text-slate-500">
             {zone.is_mock ? t.popup.popProximity : t.popup.urbanExposure}
           </span>
           <span
-            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
+            className="font-mono-tabular mt-0.5 block text-xs font-bold text-slate-900"
             dir="ltr"
           >
             {Math.round((zone.built_frac ?? zone.population_proximity) * 100)}%
           </span>
         </div>
-        <div className="px-3.5 py-2">
-          <span className="block text-[11px] text-slate-500">
-            {t.popup.waterAccess}
-          </span>
-          <span
-            className={`text-xs font-semibold ${WATER_TEXT_CLASSES[zone.water_access]}`}
-          >
-            {t.waterLevels[zone.water_access]}
-          </span>
-        </div>
       </div>
 
-      {/* Recommended Species & Notes */}
+      {/* Decision Summary */}
       <div className="space-y-2.5 px-4 py-3">
         {(zone.primary_hazard || zone.intervention) && (
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px]">
+          <div className="space-y-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/75 px-3 py-2.5 text-xs">
             {zone.primary_hazard && (
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-emerald-900">
-                  {lang === 'ar' ? 'المشكلة الأولى' : 'Primary Hazard'}
+              <div className="flex items-start justify-between gap-2">
+                <span className="shrink-0 font-medium text-emerald-900">
+                  {t.popup.primaryHazard}
                 </span>
-                <span className="font-bold text-emerald-950">
+                <span className="text-end font-bold text-slate-900">
                   {PRIMARY_HAZARD_LABELS[zone.primary_hazard][lang]}
                 </span>
               </div>
             )}
             {zone.intervention && (
-              <div className="mt-1 flex items-center justify-between gap-2 border-t border-emerald-200/70 pt-1">
-                <span className="font-medium text-emerald-900">
-                  {lang === 'ar' ? 'التدخل المقترح' : 'Action'}
+              <div className="flex items-start justify-between gap-2 border-t border-emerald-200/70 pt-1.5">
+                <span className="shrink-0 font-medium text-emerald-900">
+                  {t.popup.intervention}
                 </span>
-                <span className="font-bold text-emerald-950">
+                <span className="text-end font-bold text-teal-900">
                   {INTERVENTION_LABELS[zone.intervention][lang]}
                 </span>
               </div>
@@ -295,65 +520,36 @@ function ZonePopupContent({
           </div>
         )}
 
-        {(zone.no2_umol_m2 !== undefined || zone.aer_ai !== undefined || zone.pop_sum !== undefined) && (
-          <div className="grid grid-cols-3 gap-1.5 text-center" dir="ltr">
-            <div className="rounded-md bg-purple-50 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-purple-700">NO₂</div>
-              <div className="font-mono-tabular text-[11px] font-bold text-purple-950">
-                {zone.no2_umol_m2?.toFixed(0) ?? '—'}
-              </div>
-            </div>
-            <div className="rounded-md bg-amber-50 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-amber-700">AER_AI</div>
-              <div className="font-mono-tabular text-[11px] font-bold text-amber-950">
-                {zone.aer_ai?.toFixed(2) ?? '—'}
-              </div>
-            </div>
-            <div className="rounded-md bg-sky-50 px-1.5 py-1">
-              <div className="text-[9px] font-semibold text-sky-700">Pop</div>
-              <div className="font-mono-tabular text-[11px] font-bold text-sky-950">
-                {zone.pop_sum !== undefined ? zone.pop_sum.toLocaleString() : '—'}
-              </div>
-            </div>
-          </div>
-        )}
-
         <div>
-          <span className="block text-[11px] font-medium text-slate-500">
+          <span className="block text-[11px] font-semibold text-slate-600">
             {t.popup.recommendedSpecies}
           </span>
-          <p className="mt-1 text-xs font-medium text-slate-800">
+          <p className="mt-1 text-xs leading-relaxed font-medium text-slate-800">
             {species.join(' · ')}
           </p>
         </div>
 
-        <div>
-          <span className="block text-[11px] font-medium text-slate-500">
-            {t.popup.notes}
-          </span>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{notes}</p>
-        </div>
+        <button
+          type="button"
+          onClick={() => onSimulateImpact(zone)}
+          className="inline-flex min-h-[38px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
+        >
+          <Calculator className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{t.popup.simulateImpactBtn}</span>
+        </button>
 
-        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
-          <span>{t.popup.coordinates}</span>
-          <span className="font-mono-tabular" dir="ltr">
+        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-500">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-slate-400" aria-hidden="true" />
+            <span>{t.popup.coordinates}</span>
+          </span>
+          <span className="font-mono-tabular font-medium text-slate-600" dir="ltr">
             {zone.lat.toFixed(4)}° N, {zone.lng.toFixed(4)}° E
           </span>
         </div>
       </div>
     </div>
   );
-}
-
-function MapRegionFlyController({ region }: { region: RegionKey }) {
-  const map = useMap();
-
-  useEffect(() => {
-    const meta = REGION_MAP[region];
-    map.flyTo(meta.center, meta.zoom, { duration: 0.6 });
-  }, [map, region]);
-
-  return null;
 }
 
 export function MapView({
@@ -369,22 +565,33 @@ export function MapView({
   selectedZone,
   selectionTick,
   onSelectZone,
+  onSimulateImpact,
   reports,
+  reportFocusTarget,
   pickMode,
+  onCancelPickMode,
   draftCoords,
   onPickLocation,
 }: MapViewProps) {
   const [basemap, setBasemap] = useState<BasemapId>('light');
   const [legendExpanded, setLegendExpanded] = useState<boolean>(true);
   const layerRefs = useRef<Record<string, L.Layer | null>>({});
+  const reportLayerRefs = useRef<Record<string, L.Layer | null>>({});
   const t = TRANSLATIONS[lang];
   const currentBasemap = BASEMAPS[basemap];
+  const activeLayerMeta = HAZARD_LAYER_MAP[hazardLayer];
   const isRtl = lang === 'ar';
 
-  const displayedZones =
-    focusMode === 'top15'
-      ? [...zones].sort((a, b) => b.priority_score - a.priority_score).slice(0, 15)
-      : zones;
+  const displayedZones = useMemo(() => {
+    if (focusMode === 'all') return zones;
+    const top15 = [...zones]
+      .sort((a, b) => b.priority_score - a.priority_score)
+      .slice(0, 15);
+    if (selectedZone && !top15.some((z) => z.id === selectedZone.id)) {
+      return [...top15, selectedZone];
+    }
+    return top15;
+  }, [zones, focusMode, selectedZone]);
 
   return (
     <div
@@ -396,63 +603,94 @@ export function MapView({
             : ''
       } ${pickMode ? 'cursor-crosshair' : ''}`}
     >
-      {/* Floating National Region + Multi-Hazard Layer Switcher */}
-      <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/70 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
-        <div className="flex items-center gap-1 border-e border-slate-200 pe-2">
-          {REGIONS.map((r) => {
-            const active = r.key === region;
-            return (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => onChangeRegion(r.key)}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-emerald-700 text-white shadow-sm'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                {lang === 'ar' ? r.name_ar : r.name_en}
-              </button>
-            );
-          })}
+      {/* Unified Map-First Floating Control Bar (Region + Layer + Top 15 Toggle) */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-[450] flex flex-col items-center gap-2">
+        <div className="glass-panel-strong pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-2xl border px-2 py-1.5 shadow-md no-scrollbar">
+          {/* Regions Switcher */}
+          <div
+            className="flex shrink-0 items-center gap-1 border-e border-slate-200/90 pe-2"
+            role="group"
+            aria-label={t.regionsGroupAria}
+          >
+            {REGIONS.map((r) => {
+              const active = r.key === region;
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeRegion(r.key)}
+                  className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+                    active
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-900'
+                  }`}
+                >
+                  {lang === 'ar' ? r.name_ar : r.name_en}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Multi-Hazard Layer Switcher */}
+          <div
+            className="flex shrink-0 items-center gap-1 border-e border-slate-200/90 pe-2"
+            role="group"
+            aria-label={t.layersGroupAria}
+          >
+            {HAZARD_LAYERS.map((hl) => {
+              const active = hl.id === hazardLayer;
+              return (
+                <button
+                  key={hl.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChangeHazardLayer(hl.id)}
+                  className={`inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+                    active
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                  }`}
+                >
+                  {getLayerIcon(hl.id)}
+                  <span>{lang === 'ar' ? hl.label_ar : hl.label_en}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Focus Mode Toggle (Top 15 default vs Full Grid) */}
+          <button
+            type="button"
+            aria-pressed={focusMode === 'top15'}
+            onClick={() => onChangeFocusMode(focusMode === 'top15' ? 'all' : 'top15')}
+            className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] ${
+              focusMode === 'top15'
+                ? 'bg-rose-700 text-white shadow-xs hover:bg-rose-800'
+                : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+            }`}
+          >
+            {focusMode === 'top15'
+              ? t.focusTop15
+              : `${t.focusAllPrefix} (${zones.length})`}
+          </button>
         </div>
-        <div className="flex items-center gap-1 border-e border-slate-200 pe-2">
-          {HAZARD_LAYERS.map((hl) => {
-            const active = hl.id === hazardLayer;
-            return (
-              <button
-                key={hl.id}
-                type="button"
-                onClick={() => onChangeHazardLayer(hl.id)}
-                className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-slate-900 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-slate-100'
-                }`}
-              >
-                {lang === 'ar' ? hl.label_ar : hl.label_en}
-              </button>
-            );
-          })}
-        </div>
-        <button
-          type="button"
-          onClick={() => onChangeFocusMode(focusMode === 'top15' ? 'all' : 'top15')}
-          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
-            focusMode === 'top15'
-              ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
-              : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          {focusMode === 'top15'
-            ? lang === 'ar'
-              ? 'أهم 15 موقعاً'
-              : 'Top 15 Sites'
-            : lang === 'ar'
-              ? `الشبكة (${zones.length})`
-              : `Full Grid (${zones.length})`}
-        </button>
+
+        {/* Pick Mode Banner (clear, non-blocking, with instant Cancel) */}
+        {pickMode && (
+          <div className="pointer-events-auto animate-toast-in inline-flex items-center gap-2 rounded-xl border border-emerald-600/40 bg-emerald-800 px-3.5 py-2 text-xs font-semibold text-white shadow-lg">
+            <Crosshair className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{t.report.pickActive}</span>
+            <button
+              type="button"
+              onClick={onCancelPickMode}
+              className="ms-1 inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-white"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.report.cancelPick}</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <MapContainer
@@ -480,6 +718,11 @@ export function MapView({
 
         <MapRegionFlyController region={region} />
 
+        <MapReportFlyController
+          target={reportFocusTarget}
+          reportLayerRefs={reportLayerRefs}
+        />
+
         <MapClickPicker pickMode={pickMode} onPickLocation={onPickLocation} />
 
         {/* Real Satellite Grid Cells (<Rectangle>) or legacy <CircleMarker> */}
@@ -506,15 +749,19 @@ export function MapView({
                 }}
                 pathOptions={{
                   color: isSelected ? '#0f172a' : color,
-                  weight: isSelected ? 2.5 : 0.6,
-                  opacity: isSelected ? 1 : 0.7,
+                  weight: isSelected ? 2.5 : focusMode === 'top15' ? 1.5 : 0.65,
+                  opacity: isSelected ? 1 : focusMode === 'top15' ? 0.92 : 0.72,
                   fillColor: color,
-                  fillOpacity: isSelected ? 0.62 : 0.38,
+                  fillOpacity: isSelected ? 0.66 : focusMode === 'top15' ? 0.52 : 0.42,
                 }}
               >
                 {!pickMode && (
                   <Popup>
-                    <ZonePopupContent zone={zone} lang={lang} />
+                    <ZonePopupContent
+                      zone={zone}
+                      lang={lang}
+                      onSimulateImpact={onSimulateImpact}
+                    />
                   </Popup>
                 )}
               </Rectangle>
@@ -556,90 +803,181 @@ export function MapView({
             >
               {!pickMode && (
                 <Popup>
-                  <ZonePopupContent zone={zone} lang={lang} />
+                  <ZonePopupContent
+                    zone={zone}
+                    lang={lang}
+                    onSimulateImpact={onSimulateImpact}
+                  />
                 </Popup>
               )}
             </CircleMarker>
           );
         })}
 
-        {/* Saved Community Report Pins */}
-        {reports.map((report) => (
-          <CircleMarker
-            key={report.id}
-            center={[report.lat, report.lng]}
-            radius={7.5}
-            pathOptions={{
-              color: '#0f172a',
-              weight: 2,
-              fillColor: '#0284c7',
-              fillOpacity: 0.95,
-            }}
-          >
-            <Popup>
-              <div dir={isRtl ? 'rtl' : 'ltr'} className="min-w-[210px] space-y-2 p-3 text-start text-slate-900">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="inline-block rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
-                      {t.popup.reportBadge}
-                    </span>
-                    <h3 className="mt-1 text-xs font-bold text-slate-900">
-                      {report.district_name}
-                    </h3>
+        {/* Saved Community Report Pins (Firestore camelCase schema + status colors) */}
+        {reports.map((report) => {
+          const pinFill =
+            report.status === 'approved'
+              ? '#0f766e'
+              : report.status === 'rejected'
+                ? '#be123c'
+                : '#d97706';
+          return (
+            <CircleMarker
+              key={report.id}
+              ref={(el) => {
+                reportLayerRefs.current[report.id] = el;
+              }}
+              center={[report.lat, report.lng]}
+              radius={8}
+              pathOptions={{
+                color: '#0f172a',
+                weight: 2,
+                fillColor: pinFill,
+                fillOpacity: 0.95,
+              }}
+            >
+              <Popup>
+                <div
+                  dir={isRtl ? 'rtl' : 'ltr'}
+                  className="min-w-[230px] space-y-2 p-3.5 text-start text-slate-900"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold text-teal-800">
+                        {t.popup.reportBadge} · {t.report.statusLabels[report.status]}
+                      </p>
+                      <h3 className="mt-0.5 text-sm font-bold text-slate-900">
+                        {report.districtName}
+                      </h3>
+                    </div>
                   </div>
-                  <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
-                    {t.report.statusLabels[report.status]}
-                  </span>
+                  <p className="text-xs leading-relaxed text-slate-600">
+                    {report.description}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                    <span>{t.report.siteTypes[report.siteType]}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className={report.waterNearby ? 'text-sky-700' : 'text-rose-700'}>
+                      {report.waterNearby ? t.popup.reportWaterYes : t.popup.reportWaterNo}
+                    </span>
+                  </div>
+                  {report.authorName && (
+                    <p className="text-[11px] text-slate-500">
+                      {t.report.byAuthor}:{' '}
+                      <span className="font-semibold text-slate-700">
+                        {report.authorName}
+                      </span>
+                    </p>
+                  )}
+                  <p
+                    className="font-mono-tabular border-t border-slate-100 pt-1.5 text-[11px] text-slate-500"
+                    dir="ltr"
+                  >
+                    {report.lat.toFixed(5)}° N, {report.lng.toFixed(5)}° E
+                  </p>
                 </div>
-                <p className="text-[11px] text-slate-600">{report.description}</p>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                  <span>{t.report.siteTypes[report.site_type]}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className={report.water_nearby ? 'text-sky-700' : 'text-rose-700'}>
-                    {report.water_nearby ? t.popup.reportWaterYes : t.popup.reportWaterNo}
-                  </span>
-                </div>
-                <p className="font-mono-tabular border-t border-slate-100 pt-1.5 text-[10px] text-slate-400" dir="ltr">
-                  {report.lat.toFixed(5)}° N, {report.lng.toFixed(5)}° E
-                </p>
-              </div>
-            </Popup>
-          </CircleMarker>
-        ))}
+              </Popup>
+            </CircleMarker>
+          );
+        })}
 
-        {/* Draft coordinate pin during Phase 3 reporting */}
+        {/* Draft coordinate pin during reporting or editing */}
         {draftCoords && (
           <CircleMarker
             center={[draftCoords.lat, draftCoords.lng]}
-            radius={9}
+            radius={10}
             pathOptions={{
-              color: '#065f46',
-              weight: 2.5,
+              color: '#064e3b',
+              weight: 3,
               dashArray: '4 3',
               fillColor: '#10b981',
-              fillOpacity: 0.75,
+              fillOpacity: 0.8,
             }}
           />
         )}
       </MapContainer>
 
-      {/* Pick Mode Floating Banner */}
-      {pickMode && (
-        <div className="pointer-events-none absolute top-16 left-1/2 z-20 -translate-x-1/2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
-            <Crosshair className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
-            <span>{t.report.pickActive}</span>
+      {/* Dynamic Environmental Layer Legend (Bottom Start) */}
+      <aside
+        aria-label={
+          lang === 'ar'
+            ? activeLayerMeta.legend_title_ar
+            : activeLayerMeta.legend_title_en
+        }
+        className="glass-panel-strong pointer-events-auto absolute bottom-5 start-3 z-[400] w-[228px] rounded-2xl border shadow-md sm:start-4 sm:w-[258px]"
+      >
+        <button
+          type="button"
+          onClick={() => setLegendExpanded((prev) => !prev)}
+          aria-expanded={legendExpanded}
+          className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700"
+        >
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-slate-900">
+              {lang === 'ar'
+                ? activeLayerMeta.legend_title_ar
+                : activeLayerMeta.legend_title_en}
+            </p>
+            <p className="truncate text-[11px] text-slate-600">
+              {lang === 'ar'
+                ? activeLayerMeta.legend_subtitle_ar
+                : activeLayerMeta.legend_subtitle_en}
+            </p>
           </div>
-        </div>
-      )}
+          {legendExpanded ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+          ) : (
+            <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+          )}
+        </button>
 
-      {/* Basemap Switcher Overlay */}
+        {legendExpanded && (
+          <div className="space-y-2 border-t border-slate-200/70 px-3.5 py-2.5">
+            {activeLayerMeta.stops.map((stop) => (
+              <div
+                key={stop.range}
+                className="flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span
+                    className="inline-block h-3 w-3 shrink-0 rounded-sm border border-slate-900/15"
+                    style={{ backgroundColor: stop.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate font-medium text-slate-800">
+                    {lang === 'ar' ? stop.label_ar : stop.label_en}
+                  </span>
+                </div>
+                <span
+                  className="font-mono-tabular shrink-0 text-[11px] font-medium text-slate-600"
+                  dir="ltr"
+                >
+                  {stop.range}
+                </span>
+              </div>
+            ))}
+
+            {hasMockData ? (
+              <p className="border-t border-slate-100 pt-2 text-[11px] text-slate-500 xl:hidden">
+                {t.mockBadge}
+              </p>
+            ) : (
+              <p className="border-t border-slate-100 pt-2 text-[11px] font-medium text-emerald-800 xl:hidden">
+                {t.satelliteBadge}
+              </p>
+            )}
+          </div>
+        )}
+      </aside>
+
+      {/* Basemap Switcher (Bottom End — zero overlap with Top Bar or Legend) */}
       <div
-        className="pointer-events-auto absolute top-4 start-4 z-10 flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/90 p-1 shadow-sm backdrop-blur-md"
+        className="glass-panel-strong pointer-events-auto absolute bottom-5 end-3 z-[400] flex items-center gap-1 rounded-2xl border p-1 shadow-md sm:bottom-6 sm:end-4"
         role="group"
         aria-label={t.basemapLabel}
       >
-        <span className="hidden items-center gap-1.5 px-2 text-xs font-medium text-slate-500 sm:inline-flex">
+        <span className="hidden items-center gap-1 px-2 text-[11px] font-medium text-slate-600 sm:inline-flex">
           <Layers className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
           <span className="whitespace-nowrap">{t.basemapLabel}</span>
         </span>
@@ -651,10 +989,10 @@ export function MapView({
               type="button"
               onClick={() => setBasemap(id)}
               aria-pressed={isActive}
-              className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600 ${
+              className={`min-h-[40px] shrink-0 cursor-pointer whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:min-h-[34px] sm:px-3 ${
                 isActive
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-emerald-700 text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
               }`}
             >
               {t.basemaps[id]}
@@ -662,61 +1000,6 @@ export function MapView({
           );
         })}
       </div>
-
-      {/* Priority Legend Overlay */}
-      <aside
-        aria-label={t.legendTitle}
-        className="pointer-events-auto absolute bottom-5 start-4 z-10 w-[236px] rounded-xl border border-slate-200/90 bg-white/92 shadow-sm backdrop-blur-md sm:w-[260px]"
-      >
-        <button
-          type="button"
-          onClick={() => setLegendExpanded((prev) => !prev)}
-          aria-expanded={legendExpanded}
-          className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2.5 text-start focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-600"
-        >
-          <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-slate-900">{t.legendTitle}</p>
-            <p className="truncate text-[11px] text-slate-500">{t.legendSubtitle}</p>
-          </div>
-          {legendExpanded ? (
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-          ) : (
-            <ChevronUp className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-          )}
-        </button>
-
-        {legendExpanded && (
-          <div className="space-y-2 border-t border-slate-200/70 px-3.5 py-2.5">
-            {PRIORITY_ORDER.map((level) => (
-              <div key={level} className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-white shadow-xs"
-                    style={{ backgroundColor: PRIORITY_COLORS[level] }}
-                    aria-hidden="true"
-                  />
-                  <span className="font-medium text-slate-700">
-                    {t.priorityLevels[level]}
-                  </span>
-                </div>
-                <span className="font-mono-tabular text-[11px] text-slate-500" dir="ltr">
-                  {t.priorityRanges[level]}
-                </span>
-              </div>
-            ))}
-
-            {hasMockData ? (
-              <p className="border-t border-slate-100 pt-2 text-[11px] text-slate-500 md:hidden">
-                {t.mockBadge}
-              </p>
-            ) : (
-              <p className="border-t border-slate-100 pt-2 text-[11px] text-emerald-700 lg:hidden">
-                {t.satelliteBadge}
-              </p>
-            )}
-          </div>
-        )}
-      </aside>
     </div>
   );
 }

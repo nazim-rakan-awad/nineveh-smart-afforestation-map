@@ -1,0 +1,165 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated per authenticated user (contains PII such as email).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID and owner."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name from Google Sign-In."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Verified user email address (PII, owner/admin only)."
+        },
+        "photoURL": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional avatar URL from Google profile."
+        },
+        "preferredLang": {
+          "type": "string",
+          "enum": ["ar", "en"],
+          "description": "Preferred UI language."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "preferredLang", "createdAt", "updatedAt"]
+    },
+    "CitizenReport": {
+      "title": "CitizenReport",
+      "description": "Community-submitted planting site suggestion across Iraq with strict moderation workflow and zero PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the report author (immutable)."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Public display name of the author (no email or phone)."
+        },
+        "region": {
+          "type": "string",
+          "enum": ["mosul", "nineveh", "baghdad", "basra"],
+          "description": "Target region key where the site is located."
+        },
+        "districtName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Neighborhood, school, or landmark name."
+        },
+        "siteType": {
+          "type": "string",
+          "enum": ["street", "school", "empty_lot", "park"],
+          "description": "Type of site proposed for afforestation."
+        },
+        "waterNearby": {
+          "type": "boolean",
+          "description": "Whether a nearby water or irrigation source exists."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600,
+          "description": "Short field description of the planting site."
+        },
+        "lat": {
+          "type": "number",
+          "description": "Latitude coordinate within Iraq bounds (29.0 to 38.0)."
+        },
+        "lng": {
+          "type": "number",
+          "description": "Longitude coordinate within Iraq bounds (38.5 to 49.0)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Moderation status; starts as pending on create."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (immutable)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "authorName",
+        "region",
+        "districtName",
+        "siteType",
+        "waterNearby",
+        "description",
+        "lat",
+        "lng",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted administrator marker document (read-only from client, managed out-of-band).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        }
+      },
+      "required": ["uid"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner or verified admin."
+    },
+    "/citizen_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/CitizenReport" },
+      "description": "Community planting site suggestions with owner/pending-only edits and public approved-only visibility."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Trusted admin role documents; no client writes permitted."
+    }
+  }
+}

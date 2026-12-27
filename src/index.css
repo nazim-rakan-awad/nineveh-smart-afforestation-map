@@ -4,10 +4,17 @@
   :root {
     --font-sans: "IBM Plex Sans Arabic", "IBM Plex Sans", system-ui, -apple-system, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+    --surface-glass: rgba(255, 255, 255, 0.88);
+    --surface-glass-strong: rgba(255, 255, 255, 0.96);
+    --border-hairline: rgba(203, 213, 225, 0.72);
+    --accent-emerald: #047857;
+    --accent-teal: #0f766e;
   }
 
   html {
     font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f8fafc;
   }
 
   body {
@@ -25,6 +32,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Smooth glass surface utilities */
+.glass-panel {
+  background: var(--surface-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: var(--border-hairline);
+}
+
+.glass-panel-strong {
+  background: var(--surface-glass-strong);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--border-hairline);
+}
+
+/* Hide scrollbars cleanly on horizontal mobile chip bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 /* Custom Leaflet refinement for crisp glassmorphism popups & controls */
 .leaflet-container {
   font-family: var(--font-sans);
@@ -32,38 +63,74 @@
   z-index: 1;
 }
 
+.leaflet-top.leaflet-left {
+  top: 76px;
+}
+
+.leaflet-top.leaflet-right {
+  top: 76px;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid rgba(203, 213, 225, 0.85) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.14) !important;
+}
+
+.leaflet-control-zoom a {
+  width: 36px !important;
+  height: 36px !important;
+  line-height: 36px !important;
+  font-size: 16px !important;
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(10px);
+  border-bottom-color: rgba(226, 232, 240, 0.9) !important;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.leaflet-control-zoom a:hover {
+  background: #f0fdf4 !important;
+  color: #047857 !important;
+}
+
+.leaflet-control-zoom a:focus-visible {
+  outline: 2px solid #047857;
+  outline-offset: -2px;
+}
+
 .leaflet-popup-content-wrapper {
-  border-radius: 0.75rem;
-  border: 1px solid rgba(226, 232, 240, 0.9);
-  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.16);
+  border-radius: 1rem;
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.22);
   padding: 0;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(16px);
 }
 
 .leaflet-popup-content {
   margin: 0;
-  min-width: 260px;
-  max-width: 310px;
+  min-width: 280px;
+  max-width: 328px;
 }
 
 .leaflet-popup-tip {
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
 }
 
 .leaflet-popup-close-button {
-  color: #64748b !important;
+  color: #475569 !important;
   top: 10px !important;
-  inset-inline-end: 10px !important;
-  right: auto !important;
-  width: 24px !important;
-  height: 24px !important;
+  width: 28px !important;
+  height: 28px !important;
   display: flex !important;
   align-items: center;
   justify-content: center;
-  border-radius: 0.375rem;
+  border-radius: 0.5rem;
+  font-size: 18px !important;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -84,9 +151,10 @@ html[dir="rtl"] .leaflet-popup-close-button {
 
 .leaflet-control-attribution {
   font-size: 10px !important;
-  background: rgba(255, 255, 255, 0.78) !important;
+  background: rgba(255, 255, 255, 0.82) !important;
   backdrop-filter: blur(6px);
-  color: #475569 !important;
+  color: #334155 !important;
+  border-top-left-radius: 0.5rem;
 }
 
 /* Prevent sub-pixel grid seams between OpenStreetMap tiles */
@@ -109,3 +177,55 @@ html[dir="rtl"] .leaflet-popup-close-button {
   background-color: #1e293b;
 }
 
+/* Subtle entrance keyframes (compositor-only: transform & opacity) */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawerEnterRtl {
+  from {
+    opacity: 0.6;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes drawerEnterLtr {
+  from {
+    opacity: 0.6;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-toast-in {
+  animation: fadeSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[dir="rtl"] .animate-drawer-in {
+  animation: drawerEnterRtl 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html[dir="ltr"] .animate-drawer-in {
+  animation: drawerEnterLtr 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-toast-in,
+  .animate-drawer-in {
+    animation: none;
+  }
+}

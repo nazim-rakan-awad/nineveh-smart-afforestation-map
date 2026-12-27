@@ -17,26 +17,161 @@ export interface RegionMeta {
   cell_size_m: number;
   center: [number, number];
   zoom: number;
+  csvFile: string;
+  geoJsonFile?: string;
 }
 
 export const REGIONS: RegionMeta[] = [
-  { key: 'mosul', name_ar: 'الموصل', name_en: 'Mosul', cell_size_m: 750, center: [36.345, 43.145], zoom: 12 },
-  { key: 'nineveh', name_ar: 'نينوى', name_en: 'Nineveh', cell_size_m: 5000, center: [36.2, 42.8], zoom: 8 },
-  { key: 'baghdad', name_ar: 'بغداد', name_en: 'Baghdad', cell_size_m: 1250, center: [33.315, 44.366], zoom: 11 },
-  { key: 'basra', name_ar: 'البصرة', name_en: 'Basra', cell_size_m: 1250, center: [30.508, 47.82], zoom: 11 },
+  {
+    key: 'mosul',
+    name_ar: 'الموصل',
+    name_en: 'Mosul',
+    cell_size_m: 750,
+    center: [36.345, 43.145],
+    zoom: 12,
+    csvFile: '/data/mosul_satellite_grid_750m_2026.csv',
+    geoJsonFile: '/data/mosul_priority_grid.geojson',
+  },
+  {
+    key: 'nineveh',
+    name_ar: 'نينوى',
+    name_en: 'Nineveh',
+    cell_size_m: 5000,
+    center: [36.2, 42.8],
+    zoom: 8,
+    csvFile: '/data/nineveh_multihazard_5km_2026.csv',
+  },
+  {
+    key: 'baghdad',
+    name_ar: 'بغداد',
+    name_en: 'Baghdad',
+    cell_size_m: 1250,
+    center: [33.315, 44.366],
+    zoom: 11,
+    csvFile: '/data/baghdad_multihazard_1250m_2026.csv',
+  },
+  {
+    key: 'basra',
+    name_ar: 'البصرة',
+    name_en: 'Basra',
+    cell_size_m: 1250,
+    center: [30.508, 47.82],
+    zoom: 11,
+    csvFile: '/data/basra_multihazard_1250m_2026.csv',
+  },
 ];
 
 export const REGION_MAP: Record<RegionKey, RegionMeta> = Object.fromEntries(
   REGIONS.map((r) => [r.key, r])
 ) as Record<RegionKey, RegionMeta>;
 
-export const HAZARD_LAYERS: { id: HazardLayer; label_ar: string; label_en: string }[] = [
-  { id: 'priority', label_ar: 'الأولوية', label_en: 'Priority' },
-  { id: 'heat', label_ar: 'الحرارة', label_en: 'Heat' },
-  { id: 'dust', label_ar: 'الغبار', label_en: 'Dust' },
-  { id: 'air', label_ar: 'الهواء NO₂', label_en: 'Air NO₂' },
-  { id: 'water', label_ar: 'المياه', label_en: 'Water' },
+export interface HazardLayerMeta {
+  id: HazardLayer;
+  label_ar: string;
+  label_en: string;
+  legend_title_ar: string;
+  legend_title_en: string;
+  legend_subtitle_ar: string;
+  legend_subtitle_en: string;
+  unit: string;
+  swatch: string;
+  stops: Array<{
+    color: string;
+    label_ar: string;
+    label_en: string;
+    range: string;
+  }>;
+}
+
+export const HAZARD_LAYERS: HazardLayerMeta[] = [
+  {
+    id: 'priority',
+    label_ar: 'الأولوية',
+    label_en: 'Priority',
+    legend_title_ar: 'مؤشر أولوية التشجير',
+    legend_title_en: 'Afforestation Priority Index',
+    legend_subtitle_ar: 'مؤشر مركّب · 0 إلى 100',
+    legend_subtitle_en: 'Composite Score · 0–100',
+    unit: 'pts',
+    swatch: '#dc2626',
+    stops: [
+      { color: '#dc2626', label_ar: 'أولوية قصوى', label_en: 'Critical', range: '70 – 100' },
+      { color: '#f59e0b', label_ar: 'أولوية متوسطة', label_en: 'Medium', range: '45 – 69' },
+      { color: '#10b981', label_ar: 'أولوية منخفضة', label_en: 'Low', range: '0 – 44' },
+    ],
+  },
+  {
+    id: 'heat',
+    label_ar: 'الحرارة',
+    label_en: 'Heat',
+    legend_title_ar: 'حرارة سطح الأرض (LST)',
+    legend_title_en: 'Land Surface Temp (LST)',
+    legend_subtitle_ar: 'Landsat 8/9 · الوحدة: °C',
+    legend_subtitle_en: 'Landsat 8/9 · Unit: °C',
+    unit: '°C',
+    swatch: '#f97316',
+    stops: [
+      { color: '#991b1b', label_ar: 'شديدة جداً', label_en: 'Extreme', range: '≥ 55 °C' },
+      { color: '#dc2626', label_ar: 'مرتفعة', label_en: 'High', range: '51 – 54.9 °C' },
+      { color: '#f97316', label_ar: 'دافئة جداً', label_en: 'Elevated', range: '47 – 50.9 °C' },
+      { color: '#fde047', label_ar: 'معتدلة نسبياً', label_en: 'Moderate', range: '< 47 °C' },
+    ],
+  },
+  {
+    id: 'dust',
+    label_ar: 'الغبار',
+    label_en: 'Dust',
+    legend_title_ar: 'مؤشر الغبار والتربة العارية',
+    legend_title_en: 'Dust & Bare Soil Risk',
+    legend_subtitle_ar: 'Sentinel-5P AER_AI + WorldCover',
+    legend_subtitle_en: 'Sentinel-5P AER_AI + WorldCover',
+    unit: 'AER_AI',
+    swatch: '#d97706',
+    stops: [
+      { color: '#92400e', label_ar: 'خطر حاد', label_en: 'Severe', range: '70 – 100' },
+      { color: '#d97706', label_ar: 'خطر مرتفع', label_en: 'High', range: '45 – 69' },
+      { color: '#fbbf24', label_ar: 'خطر متوسط', label_en: 'Moderate', range: '25 – 44' },
+      { color: '#d1fae5', label_ar: 'منخفض', label_en: 'Low', range: '0 – 24' },
+    ],
+  },
+  {
+    id: 'air',
+    label_ar: 'الهواء NO₂',
+    label_en: 'Air NO₂',
+    legend_title_ar: 'تركيز ثاني أكسيد النيتروجين',
+    legend_title_en: 'Nitrogen Dioxide (NO₂)',
+    legend_subtitle_ar: 'Sentinel-5P · الوحدة: μmol/m²',
+    legend_subtitle_en: 'Sentinel-5P · Unit: μmol/m²',
+    unit: 'μmol/m²',
+    swatch: '#9333ea',
+    stops: [
+      { color: '#581c87', label_ar: 'مرتفع جداً', label_en: 'Very High', range: '≥ 200 μmol/m²' },
+      { color: '#9333ea', label_ar: 'مرتفع', label_en: 'High', range: '120 – 199 μmol/m²' },
+      { color: '#c084fc', label_ar: 'متوسط', label_en: 'Moderate', range: '70 – 119 μmol/m²' },
+      { color: '#e0e7ff', label_ar: 'منخفض', label_en: 'Low', range: '< 70 μmol/m²' },
+    ],
+  },
+  {
+    id: 'water',
+    label_ar: 'المياه',
+    label_en: 'Water',
+    legend_title_ar: 'قابلية الري وتوفر المياه',
+    legend_title_en: 'Irrigation & Water Access',
+    legend_subtitle_ar: 'Sentinel-2 NDWI + قرب المسطحات',
+    legend_subtitle_en: 'Sentinel-2 NDWI + proximity',
+    unit: 'NDVI',
+    swatch: '#0284c7',
+    stops: [
+      { color: '#0284c7', label_ar: 'توفر مياه مرتفع', label_en: 'High Access', range: 'High' },
+      { color: '#38bdf8', label_ar: 'توفر مياه متوسط', label_en: 'Medium Access', range: 'Medium' },
+      { color: '#cbd5e1', label_ar: 'توفر مياه منخفض', label_en: 'Low Access', range: 'Low' },
+    ],
+  },
 ];
+
+export const HAZARD_LAYER_MAP: Record<HazardLayer, HazardLayerMeta> = Object.fromEntries(
+  HAZARD_LAYERS.map((hl) => [hl.id, hl])
+) as Record<HazardLayer, HazardLayerMeta>;
 
 export const PRIMARY_HAZARD_LABELS: Record<PrimaryHazard, { ar: string; en: string }> = {
   heat: { ar: 'جزيرة حرارية شديدة', en: 'Severe Heat Island' },
@@ -52,6 +187,50 @@ export const INTERVENTION_LABELS: Record<InterventionType, { ar: string; en: str
   pocket_park: { ar: 'حديقة جيبية محلية', en: 'Community Pocket Park' },
   riparian_buffer: { ar: 'تشجير ضفاف مائية', en: 'Riparian Buffer' },
 };
+
+export interface SummaryRegionStats {
+  key: RegionKey;
+  name_ar: string;
+  name_en: string;
+  cell_size_m: number;
+  center: [number, number];
+  zoom: number;
+  role: string;
+  raw_cells: number;
+  water_excluded: number;
+  valid_cells: number;
+  total_pop: number;
+  counts: {
+    critical: number;
+    medium: number;
+    low: number;
+  };
+  hazard_counts: {
+    heat: number;
+    dust: number;
+    air: number;
+    vegetation: number;
+  };
+  avg_lst_c: number;
+  avg_ndvi: number;
+  avg_no2_umol_m2: number;
+  avg_aer_ai: number;
+  avg_priority: number;
+  max_priority: number;
+}
+
+export interface NationalSummary {
+  generated_for: string;
+  regions: SummaryRegionStats[];
+}
+
+export async function loadNationalSummary(): Promise<NationalSummary> {
+  const res = await fetch('/data/multihazard/summary.json');
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  return (await res.json()) as NationalSummary;
+}
 
 interface RawCell {
   id: string;

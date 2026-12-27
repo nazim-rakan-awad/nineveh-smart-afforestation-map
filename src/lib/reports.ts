@@ -1,129 +1,275 @@
-import type { CitizenReport, CitizenReportInput } from '../types';
+import type { User } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { db, handleFirestoreError, OperationType } from './firebase';
+import type {
+  CitizenReport,
+  CitizenReportInput,
+  RegionKey,
+  ReportSiteType,
+  ReportStatus,
+} from '../types';
 
-const STORAGE_KEY = 'nineveh_afforestation_reports_v1';
+export const REPORTS_COLLECTION = 'citizen_reports';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+// Synchronized verbatim with firebase-blueprint.json & firestore.rules
+export const REPORT_LIMITS = {
+  authorNameMin: 1,
+  authorNameMax: 100,
+  districtNameMin: 2,
+  districtNameMax: 120,
+  descriptionMin: 5,
+  descriptionMax: 600,
+  latMin: 29.0,
+  latMax: 38.0,
+  lngMin: 38.5,
+  lngMax: 49.0,
+} as const;
 
-export function isSupabaseConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY && SUPABASE_URL.startsWith('http'));
+export function isWithinIraqBounds(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= REPORT_LIMITS.latMin &&
+    lat <= REPORT_LIMITS.latMax &&
+    lng >= REPORT_LIMITS.lngMin &&
+    lng <= REPORT_LIMITS.lngMax
+  );
 }
 
-function readLocalReports(): CitizenReport[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CitizenReport[]) : [];
-  } catch {
-    return [];
+function timestampToIso(value: unknown): string {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString();
   }
-}
-
-function writeLocalReports(reports: CitizenReport[]): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(reports));
-  } catch {
-    // Ignore storage quota or privacy mode errors
+  if (typeof value === 'string' && value.length > 0) {
+    return value;
   }
+  return new Date().toISOString();
 }
 
-function generateId(): string {
+function mapReportDoc(snap: QueryDocumentSnapshot<DocumentData>): CitizenReport {
+  const data = snap.data();
+  return {
+    id: snap.id,
+    ownerId: String(data.ownerId ?? ''),
+    authorName: String(data.authorName ?? ''),
+    region: (data.region as RegionKey) ?? 'mosul',
+    districtName: String(data.districtName ?? ''),
+    siteType: (data.siteType as ReportSiteType) ?? 'street',
+    waterNearby: Boolean(data.waterNearby),
+    description: String(data.description ?? ''),
+    lat: Number(data.lat ?? 0),
+    lng: Number(data.lng ?? 0),
+    status: (data.status as ReportStatus) ?? 'pending',
+    createdAt: timestampToIso(data.createdAt),
+    updatedAt: timestampToIso(data.updatedAt),
+  };
+}
+
+function sortByCreatedAtDesc(items: CitizenReport[]): CitizenReport[] {
+  return [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function subscribeApprovedReports(
+  onData: (reports: CitizenReport[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, REPORTS_COLLECTION),
+    where('status', '==', 'approved'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(sortByCreatedAtDesc(snapshot.docs.map(mapReportDoc)));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, REPORTS_COLLECTION);
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) {
+          onError(wrapped);
+        }
+      }
+    }
+  );
+}
+
+export function subscribeUserReports(
+  uid: string,
+  onData: (reports: CitizenReport[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, REPORTS_COLLECTION),
+    where('ownerId', '==', uid),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(sortByCreatedAtDesc(snapshot.docs.map(mapReportDoc)));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, REPORTS_COLLECTION);
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) {
+          onError(wrapped);
+        }
+      }
+    }
+  );
+}
+
+export function subscribeAdminReports(
+  onData: (reports: CitizenReport[]) => void,
+  onError?: (error: Error) => void
+): Unsubscribe {
+  const q = query(collection(db, REPORTS_COLLECTION), limit(100));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(sortByCreatedAtDesc(snapshot.docs.map(mapReportDoc)));
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, REPORTS_COLLECTION);
+      } catch (wrapped) {
+        if (onError && wrapped instanceof Error) {
+          onError(wrapped);
+        }
+      }
+    }
+  );
+}
+
+function generateReportId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return `local-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  return `rep-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export async function loadCitizenReports(): Promise<CitizenReport[]> {
-  const localReports = readLocalReports();
+export async function createCitizenReport(
+  user: User,
+  input: CitizenReportInput
+): Promise<string> {
+  const reportId = generateReportId();
+  const docPath = `${REPORTS_COLLECTION}/${reportId}`;
 
-  if (!isSupabaseConfigured()) {
-    return localReports;
+  const rawAuthor = (user.displayName ?? user.email?.split('@')[0] ?? 'Citizen').trim();
+  const authorName = (rawAuthor.length > 0 ? rawAuthor : 'Citizen').slice(
+    0,
+    REPORT_LIMITS.authorNameMax
+  );
+  const districtName = input.districtName.trim().slice(0, REPORT_LIMITS.districtNameMax);
+  const description = input.description.trim().slice(0, REPORT_LIMITS.descriptionMax);
+  const lat = Number(input.lat.toFixed(6));
+  const lng = Number(input.lng.toFixed(6));
+
+  if (districtName.length < REPORT_LIMITS.districtNameMin) {
+    throw new Error('INVALID_DISTRICT');
+  }
+  if (description.length < REPORT_LIMITS.descriptionMin) {
+    throw new Error('INVALID_DESCRIPTION');
+  }
+  if (!isWithinIraqBounds(lat, lng)) {
+    throw new Error('INVALID_BOUNDS');
   }
 
   try {
-    const url = `${SUPABASE_URL!.replace(/\/$/, '')}/rest/v1/citizen_reports?select=*&order=created_at.desc&limit=100`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: SUPABASE_ANON_KEY!,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
-      },
+    await setDoc(doc(db, REPORTS_COLLECTION, reportId), {
+      ownerId: user.uid,
+      authorName,
+      region: input.region,
+      districtName,
+      siteType: input.siteType,
+      waterNearby: input.waterNearby,
+      description,
+      lat,
+      lng,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     });
-    if (!res.ok) {
-      throw new Error(`Supabase GET failed: ${res.status}`);
-    }
-    const remoteRows = (await res.json()) as CitizenReport[];
-    const remoteTagged = remoteRows.map((row) => ({ ...row, source: 'supabase' as const }));
-    const remoteIds = new Set(remoteTagged.map((r) => r.id));
-    // Keep unsynced local reports visible alongside remote rows
-    const merged = [...localReports.filter((r) => !remoteIds.has(r.id)), ...remoteTagged];
-    return merged.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  } catch {
-    return localReports;
+    return reportId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, docPath);
   }
 }
 
-export async function submitCitizenReport(
+export async function updatePendingCitizenReport(
+  reportId: string,
   input: CitizenReportInput
-): Promise<{ report: CitizenReport; syncedToSupabase: boolean }> {
-  const now = new Date().toISOString();
-  const baseReport: CitizenReport = {
-    id: generateId(),
-    district_name: input.district_name.trim(),
-    site_type: input.site_type,
-    water_nearby: input.water_nearby,
-    description: input.description.trim(),
-    lat: Number(input.lat.toFixed(6)),
-    lng: Number(input.lng.toFixed(6)),
-    status: 'pending',
-    created_at: now,
-    source: 'local',
-  };
+): Promise<void> {
+  const docPath = `${REPORTS_COLLECTION}/${reportId}`;
+  const districtName = input.districtName.trim().slice(0, REPORT_LIMITS.districtNameMax);
+  const description = input.description.trim().slice(0, REPORT_LIMITS.descriptionMax);
+  const lat = Number(input.lat.toFixed(6));
+  const lng = Number(input.lng.toFixed(6));
 
-  if (isSupabaseConfigured()) {
-    try {
-      const url = `${SUPABASE_URL!.replace(/\/$/, '')}/rest/v1/citizen_reports`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY!,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY!}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation',
-        },
-        body: JSON.stringify({
-          district_name: baseReport.district_name,
-          site_type: baseReport.site_type,
-          water_nearby: baseReport.water_nearby,
-          description: baseReport.description,
-          lat: baseReport.lat,
-          lng: baseReport.lng,
-          status: 'pending',
-        }),
-      });
-      if (res.ok) {
-        const rows = (await res.json()) as CitizenReport[];
-        const saved: CitizenReport = {
-          ...(rows[0] ?? baseReport),
-          source: 'supabase',
-        };
-        const existing = readLocalReports();
-        writeLocalReports([saved, ...existing].slice(0, 50));
-        return { report: saved, syncedToSupabase: true };
-      }
-    } catch {
-      // Fall through cleanly to localStorage fallback
-    }
+  if (districtName.length < REPORT_LIMITS.districtNameMin) {
+    throw new Error('INVALID_DISTRICT');
+  }
+  if (description.length < REPORT_LIMITS.descriptionMin) {
+    throw new Error('INVALID_DESCRIPTION');
+  }
+  if (!isWithinIraqBounds(lat, lng)) {
+    throw new Error('INVALID_BOUNDS');
   }
 
-  const existing = readLocalReports();
-  writeLocalReports([baseReport, ...existing].slice(0, 50));
-  return { report: baseReport, syncedToSupabase: false };
+  try {
+    await updateDoc(doc(db, REPORTS_COLLECTION, reportId), {
+      region: input.region,
+      districtName,
+      siteType: input.siteType,
+      waterNearby: input.waterNearby,
+      description,
+      lat,
+      lng,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
 }
 
-export function clearLocalReport(id: string): CitizenReport[] {
-  const next = readLocalReports().filter((r) => r.id !== id);
-  writeLocalReports(next);
-  return next;
+export async function moderateCitizenReport(
+  reportId: string,
+  status: ReportStatus
+): Promise<void> {
+  const docPath = `${REPORTS_COLLECTION}/${reportId}`;
+  try {
+    await updateDoc(doc(db, REPORTS_COLLECTION, reportId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, docPath);
+  }
+}
+
+export async function deleteCitizenReport(reportId: string): Promise<void> {
+  const docPath = `${REPORTS_COLLECTION}/${reportId}`;
+  try {
+    await deleteDoc(doc(db, REPORTS_COLLECTION, reportId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, docPath);
+  }
 }

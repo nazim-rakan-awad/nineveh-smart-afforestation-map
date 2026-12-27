@@ -1,3 +1,8 @@
+-- LEGACY / INACTIVE REFERENCE SCHEMA (Supabase / PostgreSQL)
+-- The active backend for Nineveh Smart Afforestation Map is Firebase / Firestore
+-- (see firebase-applet-config.json, firestore.rules, and src/lib/firebase.ts).
+-- This schema is archived strictly as an optional historical reference.
+
 -- Nineveh Smart Afforestation Map — Citizen Reports Schema (Supabase / PostgreSQL)
 -- Supports community-suggested planting sites with strict Row-Level Security (RLS).
 -- All public submissions are forced to status = 'pending' until moderated.

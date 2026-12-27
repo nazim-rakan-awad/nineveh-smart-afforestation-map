@@ -157,6 +157,8 @@ export interface Translations {
     dustReduction: string;
     carsOffset: string;
     recommendedNote: string;
+    estimateBadgeTitle: string;
+    estimateBadgeBody: string;
     methodologyNote: string;
     resetZoneBtn: string;
   };
@@ -206,6 +208,7 @@ export interface Translations {
   };
   states: {
     loading: string;
+    switchingRegion: string;
     errorTitle: string;
     errorDescription: string;
     retry: string;
@@ -388,21 +391,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         treated_greywater: 'مياه رمادية معالجة + تنقيط',
         surface: 'ري سطحي تقليدي',
       },
-      kpiCooling: 'التبريد الموضعي المتوقع',
-      kpiCoolingSub: 'انخفاض تقريبي بحرارة السطح (Δ°C)',
-      kpiWater: 'احتياج الري الصيفي',
-      kpiWaterSub: 'متر مكعب / أسبوع (ذروة الصيف)',
-      kpiCo2: 'امتصاص الكربون السنوي',
-      kpiCo2Sub: 'طن CO₂ / سنة عند البلوغ',
-      kpiCanopy: 'المساحة المظللة المتوقعة',
-      kpiCanopySub: 'م² مظللة عند نضج التاج',
+      kpiCooling: 'التبريد المتوقع',
+      kpiCoolingSub: 'انخفاض تقريبي (Δ°C)',
+      kpiWater: 'الري الصيفي',
+      kpiWaterSub: 'م³ / أسبوع (الذروة)',
+      kpiCo2: 'امتصاص CO₂',
+      kpiCo2Sub: 'طن / سنة عند البلوغ',
+      kpiCanopy: 'مساحة الظل',
+      kpiCanopySub: 'م² عند نضج التاج',
       waterFitHigh: 'المياه في هذه الخلية مرتفعة — مناسبة جداً للبدء الفوري.',
       waterFitMedium: 'المياه متوسطة — يُنصح بالري بالتنقيط ومواد حفظ الرطوبة.',
       waterFitLow: 'المياه منخفضة — اختر السدر والأثل مع خطة مياه رمادية أو صهاريج.',
       dustReduction: 'القدرة النسبية على صد الغبار',
       carsOffset: 'يعادل انبعاثات سيارات/سنة تقريباً',
       recommendedNote: 'الأشجار الموصى بها للموقع:',
-      methodologyNote: 'تقديرات تخطيطية تقريبية مبنية على معدلات الغابات الحضرية في البيئات شبه الجافة وليست قياسات ميدانية نهائية.',
+      estimateBadgeTitle: 'تقديرات نموذجية · بانتظار المعايرة الميدانية',
+      estimateBadgeBody: 'جميع القيم محسوبة من متوسطات الغابات الحضرية في المناخ شبه الجاف، وتُستخدم للفرز التخطيطي الأولي فقط ريثما تتوفر قياسات ميدانية محلية لمعدلات البقاء واستهلاك المياه.',
+      methodologyNote: 'مؤشرات تخطيطية تقريبية لمساعدة الفرق الطلابية والبلدية على مقارنة سيناريوهات التشجير قبل النزول الميداني.',
       resetZoneBtn: 'تقدير عام',
     },
     report: {
@@ -460,6 +465,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     states: {
       loading: 'جارٍ تحميل بيانات الأقمار الصناعية...',
+      switchingRegion: 'جارٍ تحميل بيانات المنطقة...',
       errorTitle: 'تعذّر تحميل بيانات الخريطة',
       errorDescription: 'يرجى التحقق من توفر ملف البيانات ثم المحاولة مجدداً.',
       retry: 'إعادة المحاولة',
@@ -640,21 +646,23 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         treated_greywater: 'Treated Greywater + Drip',
         surface: 'Traditional Surface Irrigation',
       },
-      kpiCooling: 'Est. Localized Cooling',
-      kpiCoolingSub: 'Approx. surface temp delta (Δ°C)',
-      kpiWater: 'Peak Summer Water',
-      kpiWaterSub: 'm³ / week (summer peak)',
-      kpiCo2: 'Annual CO₂ Capture',
-      kpiCo2Sub: 'tons CO₂ / year at maturity',
-      kpiCanopy: 'Mature Canopy Shade',
-      kpiCanopySub: 'm² shaded at full canopy',
+      kpiCooling: 'Cooling Est.',
+      kpiCoolingSub: 'Approx. temp delta (Δ°C)',
+      kpiWater: 'Summer Water',
+      kpiWaterSub: 'm³ / week (peak)',
+      kpiCo2: 'CO₂ Capture',
+      kpiCo2Sub: 'tons / year at maturity',
+      kpiCanopy: 'Canopy Shade',
+      kpiCanopySub: 'm² at full canopy',
       waterFitHigh: 'High water access — well suited for immediate planting.',
       waterFitMedium: 'Medium water access — use drip irrigation and mulching.',
       waterFitLow: 'Low water access — prioritize Sidr/Tamarisk with greywater or scheduled tankers.',
       dustReduction: 'Relative Dust Capture Index',
       carsOffset: 'Approx. passenger cars offset / yr',
       recommendedNote: 'Recommended species for site:',
-      methodologyNote: 'Planning-level estimates based on semi-arid urban forestry averages rather than measured field outcomes.',
+      estimateBadgeTitle: 'Modeled estimates · Pending field validation',
+      estimateBadgeBody: 'Figures are derived from semi-arid urban forestry planning assumptions for early screening only, pending local ground-truth calibration of sapling survival and summer water demand.',
+      methodologyNote: 'Use these estimates to compare planting scenarios before conducting field inspection and irrigation engineering checks.',
       resetZoneBtn: 'Clear Zone',
     },
     report: {
@@ -712,6 +720,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     },
     states: {
       loading: 'Loading satellite multi-hazard grid...',
+      switchingRegion: 'Updating region dataset...',
       errorTitle: 'Unable to load zone dataset',
       errorDescription: 'Please verify the data file is accessible and try again.',
       retry: 'Retry',

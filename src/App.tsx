@@ -111,6 +111,12 @@ export default function App() {
   }, [loadZones, region]);
 
   useEffect(() => {
+    if (error && zones.length > 0) {
+      setToastMessage(t.states.errorTitle);
+    }
+  }, [error, zones.length, t.states.errorTitle]);
+
+  useEffect(() => {
     void loadNationalSummary()
       .then(setNationalSummary)
       .catch(() => {
@@ -330,6 +336,8 @@ export default function App() {
   }, []);
 
   const hasMockData = zones.some((z) => z.is_mock);
+  const initialLoading = loading && zones.length === 0;
+  const regionLoading = loading && zones.length > 0;
 
   if (firestoreError) {
     throw firestoreError;
@@ -358,7 +366,7 @@ export default function App() {
       />
 
       <main className="relative flex flex-1 flex-col overflow-hidden lg:flex-row">
-        {loading ? (
+        {initialLoading ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
             <div
               className="h-9 w-9 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-700"
@@ -367,7 +375,7 @@ export default function App() {
             />
             <p className="text-sm font-medium text-slate-600">{t.states.loading}</p>
           </div>
-        ) : error ? (
+        ) : error && zones.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-700">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
@@ -422,6 +430,7 @@ export default function App() {
               onCancelPickMode={() => setPickMode(false)}
               draftCoords={draftCoords}
               onPickLocation={handlePickLocation}
+              loading={regionLoading}
             />
             <ReportForm
               lang={lang}
@@ -459,7 +468,7 @@ export default function App() {
         )}
 
         {/* Mobile Thumb-Zone Bottom Navigation */}
-        {!loading && !error && (
+        {!initialLoading && !(error && zones.length === 0) && (
           <MobileNavBar
             lang={lang}
             isAdmin={isAdmin}

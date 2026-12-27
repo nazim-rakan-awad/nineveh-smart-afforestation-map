@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   Calculator,
   Droplets,
+  Info,
   Leaf,
   ThermometerSnowflake,
   Trees,
@@ -138,7 +139,7 @@ export function ImpactCalculator({
               <Calculator className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="truncate text-sm font-bold text-slate-900 sm:text-base">
+              <h2 className="text-sm font-bold leading-snug text-slate-900 sm:text-base">
                 {t.calculator.title}
               </h2>
               <p className="mt-0.5 text-xs leading-snug text-slate-500">
@@ -195,13 +196,13 @@ export function ImpactCalculator({
           {/* Reactive Frosted Output KPI Tiles */}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="glass-kpi rounded-2xl p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-800">
-                <ThermometerSnowflake className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t.calculator.kpiCooling}</span>
+              <div className="flex items-start gap-1.5 text-[11px] font-semibold leading-tight text-sky-800">
+                <ThermometerSnowflake className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="break-words">{t.calculator.kpiCooling}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
+                className="font-mono-tabular mt-2.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-slate-900 sm:text-[23px]"
               >
                 -{estimate.coolingDeltaC.toFixed(2)} °C
               </p>
@@ -211,13 +212,13 @@ export function ImpactCalculator({
             </div>
 
             <div className="glass-kpi rounded-2xl p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-cyan-800">
-                <Droplets className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t.calculator.kpiWater}</span>
+              <div className="flex items-start gap-1.5 text-[11px] font-semibold leading-tight text-cyan-800">
+                <Droplets className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="break-words">{t.calculator.kpiWater}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
+                className="font-mono-tabular mt-2.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-slate-900 sm:text-[23px]"
               >
                 {estimate.freshwaterM3PerWeek.toFixed(1)} m³
               </p>
@@ -227,13 +228,13 @@ export function ImpactCalculator({
             </div>
 
             <div className="glass-kpi rounded-2xl p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
-                <Leaf className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t.calculator.kpiCo2}</span>
+              <div className="flex items-start gap-1.5 text-[11px] font-semibold leading-tight text-emerald-800">
+                <Leaf className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="break-words">{t.calculator.kpiCo2}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
+                className="font-mono-tabular mt-2.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-slate-900 sm:text-[23px]"
               >
                 {estimate.annualCo2Tons.toFixed(1)} t
               </p>
@@ -243,19 +244,28 @@ export function ImpactCalculator({
             </div>
 
             <div className="glass-kpi rounded-2xl p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-teal-800">
-                <Trees className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{t.calculator.kpiCanopy}</span>
+              <div className="flex items-start gap-1.5 text-[11px] font-semibold leading-tight text-teal-800">
+                <Trees className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="break-words">{t.calculator.kpiCanopy}</span>
               </div>
               <p
                 dir="ltr"
-                className="font-mono-tabular mt-2.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-slate-900"
+                className="font-mono-tabular mt-2.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-slate-900 sm:text-[23px]"
               >
                 {estimate.canopyAreaM2.toLocaleString()} m²
               </p>
               <p className="font-mono-tabular mt-1.5 text-[11px] leading-snug text-slate-500" dir="ltr">
                 {estimate.canopyCoveragePct.toFixed(1)}% cell
               </p>
+            </div>
+          </div>
+
+          {/* Honest Modeled Estimate Disclaimer */}
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200/90 bg-amber-50/75 px-3.5 py-2.5 text-amber-950">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <div className="min-w-0 text-[11px] leading-relaxed">
+              <p className="font-bold text-amber-950">{t.calculator.estimateBadgeTitle}</p>
+              <p className="mt-0.5 text-amber-900/90">{t.calculator.estimateBadgeBody}</p>
             </div>
           </div>
 

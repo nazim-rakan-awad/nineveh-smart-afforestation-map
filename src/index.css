@@ -291,8 +291,19 @@
 
 .leaflet-popup-content {
   margin: 0;
-  min-width: 282px;
+  min-width: 270px;
   max-width: 326px;
+  max-height: min(62dvh, 450px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 639px) {
+  .leaflet-popup-content {
+    min-width: 244px;
+    max-width: min(304px, calc(100vw - 44px));
+    max-height: min(52dvh, 380px);
+  }
 }
 
 .leaflet-popup-tip {
@@ -302,7 +313,8 @@
 }
 
 .leaflet-popup-close-button {
-  color: #475569 !important;
+  z-index: 10;
+  color: #334155 !important;
   top: 10px !important;
   width: 28px !important;
   height: 28px !important;
@@ -311,6 +323,9 @@
   justify-content: center;
   border-radius: 0.5rem;
   font-size: 18px !important;
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
   transition: background-color 150ms ease, color 150ms ease;
 }
 
@@ -325,7 +340,7 @@ html[dir="rtl"] .leaflet-popup-close-button {
 }
 
 .leaflet-popup-close-button:hover {
-  background-color: #f1f5f9;
+  background-color: #f1f5f9 !important;
   color: #0f172a !important;
 }
 

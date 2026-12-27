@@ -232,6 +232,117 @@ export async function loadNationalSummary(): Promise<NationalSummary> {
   return (await res.json()) as NationalSummary;
 }
 
+const SPECIES_LOCALIZATION: Record<string, { ar: string; en: string }> = {
+  'Albizia lebbeck (ألبيزيا)': {
+    ar: 'ألبيزيا (Albizia lebbeck)',
+    en: "Woman's Tongue / Albizia (Albizia lebbeck)",
+  },
+  'Avicennia marina (قرم ساحلي عند الضفاف المالحة)': {
+    ar: 'قرم ساحلي عند الضفاف المالحة (Avicennia marina)',
+    en: 'Grey Mangrove (Avicennia marina — saline banks)',
+  },
+  'Ceratonia siliqua (خرنوب)': {
+    ar: 'خرنوب (Ceratonia siliqua)',
+    en: 'Carob (Ceratonia siliqua)',
+  },
+  'Citrus aurantium (نارنج)': {
+    ar: 'نارنج (Citrus aurantium)',
+    en: 'Bitter Orange (Citrus aurantium)',
+  },
+  'Conocarpus lancifolius (كونوكاربس محدود)': {
+    ar: 'كونوكاربس محدود (Conocarpus lancifolius)',
+    en: 'Buttonwood / Damas (Conocarpus lancifolius — limited use)',
+  },
+  'Cupressus sempervirens (سرو)': {
+    ar: 'سرو متوسطي (Cupressus sempervirens)',
+    en: 'Mediterranean Cypress (Cupressus sempervirens)',
+  },
+  'Eucalyptus (يوكالبتوس)': {
+    ar: 'يوكالبتوس (Eucalyptus spp.)',
+    en: 'Eucalyptus (Eucalyptus spp.)',
+  },
+  'Haloxylon persicum (غضا)': {
+    ar: 'غضا (Haloxylon persicum)',
+    en: 'White Saxaul (Haloxylon persicum)',
+  },
+  'Melia azedarach (سبحبح)': {
+    ar: 'سبحبح (Melia azedarach)',
+    en: 'Chinaberry (Melia azedarach)',
+  },
+  'Morus alba (توت أبيض)': {
+    ar: 'توت أبيض (Morus alba)',
+    en: 'White Mulberry (Morus alba)',
+  },
+  'Morus alba (توت)': {
+    ar: 'توت أبيض (Morus alba)',
+    en: 'White Mulberry (Morus alba)',
+  },
+  'Olea europaea (زيتون)': {
+    ar: 'زيتون (Olea europaea)',
+    en: 'Olive (Olea europaea)',
+  },
+  'Phoenix dactylifera (نخيل التمر)': {
+    ar: 'نخيل التمر (Phoenix dactylifera)',
+    en: 'Date Palm (Phoenix dactylifera)',
+  },
+  'Pistacia vera (فستق)': {
+    ar: 'فستق حلبي (Pistacia vera)',
+    en: 'Pistachio (Pistacia vera)',
+  },
+  'Populus euphratica (غرب / حور فراتي)': {
+    ar: 'غرب / حور فراتي (Populus euphratica)',
+    en: 'Euphrates Poplar (Populus euphratica)',
+  },
+  'Populus euphratica (غرب)': {
+    ar: 'غرب / حور فراتي (Populus euphratica)',
+    en: 'Euphrates Poplar (Populus euphratica)',
+  },
+  'Prosopis cineraria (غاف)': {
+    ar: 'غاف (Prosopis cineraria)',
+    en: 'Ghaf (Prosopis cineraria)',
+  },
+  'Salix alba (صفصاف)': {
+    ar: 'صفصاف أبيض (Salix alba)',
+    en: 'White Willow (Salix alba)',
+  },
+  'Tamarix (أثل)': {
+    ar: 'أثل (Tamarix spp.)',
+    en: 'Tamarisk (Tamarix spp.)',
+  },
+  'Tamarix aphylla (أثل مقاوم للملوحة)': {
+    ar: 'أثل مقاوم للملوحة (Tamarix aphylla)',
+    en: 'Salt-Tolerant Athel Tamarisk (Tamarix aphylla)',
+  },
+  'Tamarix aphylla (أثل)': {
+    ar: 'أثل (Tamarix aphylla)',
+    en: 'Athel Tamarisk (Tamarix aphylla)',
+  },
+  'Thespesia populnea (ثيسبيزيا)': {
+    ar: 'ثيسبيزيا (Thespesia populnea)',
+    en: 'Portia Tree (Thespesia populnea)',
+  },
+  'Ziziphus spina-christi (سدر / نبق)': {
+    ar: 'سدر / نبق (Ziziphus spina-christi)',
+    en: "Christ's Thorn Jujube / Sidr (Ziziphus spina-christi)",
+  },
+  'Ziziphus spina-christi (سدر)': {
+    ar: 'سدر (Ziziphus spina-christi)',
+    en: "Christ's Thorn Jujube / Sidr (Ziziphus spina-christi)",
+  },
+};
+
+export function localizeSpecies(raw: string, lang: Language): string {
+  const mapped = SPECIES_LOCALIZATION[raw];
+  if (mapped) {
+    return mapped[lang];
+  }
+  if (lang === 'en') {
+    // Defensive fallback: strip parenthetical Arabic script if an unmapped species appears
+    return raw.replace(/\s*\([^)]*[\u0600-\u06FF][^)]*\)/g, '').trim() || raw;
+  }
+  return raw;
+}
+
 interface RawCell {
   id: string;
   region: RegionKey;
@@ -305,8 +416,8 @@ export async function loadRegionZones(region: RegionKey): Promise<Zone[]> {
       hazards: c.hazards,
       primary_hazard: c.primary_hazard,
       intervention: c.intervention,
-      recommended_species_ar: c.recommended_species,
-      recommended_species_en: c.recommended_species,
+      recommended_species_ar: c.recommended_species.map((s) => localizeSpecies(s, 'ar')),
+      recommended_species_en: c.recommended_species.map((s) => localizeSpecies(s, 'en')),
       notes_ar: INTERVENTION_LABELS[c.intervention].ar,
       notes_en: INTERVENTION_LABELS[c.intervention].en,
       is_mock: false,

@@ -65,6 +65,7 @@ interface MapViewProps {
   onCancelPickMode: () => void;
   draftCoords: { lat: number; lng: number } | null;
   onPickLocation: (coords: { lat: number; lng: number }) => void;
+  loading?: boolean;
 }
 
 interface BasemapConfig {
@@ -499,7 +500,10 @@ function ZonePopupContent({
             className="font-mono-tabular mt-0.5 block text-xs font-bold text-slate-900"
             dir="ltr"
           >
-            {Math.round((zone.built_frac ?? zone.population_proximity) * 100)}%
+            {zone.built_frac !== undefined
+              ? Math.round(zone.built_frac * 100)
+              : Math.round(zone.population_proximity)}
+            %
           </span>
         </div>
       </div>
@@ -583,10 +587,16 @@ export function MapView({
   onCancelPickMode,
   draftCoords,
   onPickLocation,
+  loading = false,
 }: MapViewProps) {
   const [basemap, setBasemap] = useState<BasemapId>('light');
   const [legendExpanded, setLegendExpanded] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
+  const [viewport, setViewport] = useState<{ width: number; height: number }>(() =>
+    typeof window !== 'undefined'
+      ? { width: window.innerWidth, height: window.innerHeight }
+      : { width: 1280, height: 800 }
   );
   const layerRefs = useRef<Record<string, L.Layer | null>>({});
   const reportLayerRefs = useRef<Record<string, L.Layer | null>>({});
@@ -594,6 +604,29 @@ export function MapView({
   const currentBasemap = BASEMAPS[basemap];
   const activeLayerMeta = HAZARD_LAYER_MAP[hazardLayer];
   const isRtl = lang === 'ar';
+
+  useEffect(() => {
+    const handleResize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isDesktop = viewport.width >= 1024;
+  // Clear floating top bar (~68-78px), zoom control, legend, basemap, and MobileNavBar
+  const popupOptions = useMemo(
+    () => ({
+      autoPan: true,
+      keepInView: true,
+      autoPanPaddingTopLeft: (isDesktop ? [60, 88] : [14, 80]) as [number, number],
+      autoPanPaddingBottomRight: (isDesktop ? [60, 84] : [14, 134]) as [number, number],
+      offset: [0, -6] as [number, number],
+      maxHeight: Math.max(220, Math.min(460, viewport.height - (isDesktop ? 230 : 255))),
+      maxWidth: isDesktop ? 328 : Math.min(312, viewport.width - 36),
+    }),
+    [isDesktop, viewport.width, viewport.height]
+  );
 
   const displayedZones = useMemo(() => {
     if (focusMode === 'all') return zones;
@@ -704,6 +737,21 @@ export function MapView({
             </button>
           </div>
         )}
+
+        {/* Non-blocking Region Loading Indicator */}
+        {loading && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="glass-panel-strong pointer-events-auto animate-toast-in inline-flex items-center gap-2 rounded-xl border border-emerald-200/80 px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-md"
+          >
+            <span
+              className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-slate-300 border-t-emerald-700"
+              aria-hidden="true"
+            />
+            <span>{t.states.switchingRegion}</span>
+          </div>
+        )}
       </div>
 
       <MapContainer
@@ -769,7 +817,7 @@ export function MapView({
                 }}
               >
                 {!pickMode && (
-                  <Popup>
+                  <Popup {...popupOptions}>
                     <ZonePopupContent
                       zone={zone}
                       lang={lang}
@@ -815,7 +863,7 @@ export function MapView({
               }}
             >
               {!pickMode && (
-                <Popup>
+                <Popup {...popupOptions}>
                   <ZonePopupContent
                     zone={zone}
                     lang={lang}
@@ -850,7 +898,7 @@ export function MapView({
                 fillOpacity: 0.95,
               }}
             >
-              <Popup>
+              <Popup {...popupOptions}>
                 <div
                   dir={isRtl ? 'rtl' : 'ltr'}
                   className="min-w-[244px] space-y-2.5 p-4 text-start text-slate-900"

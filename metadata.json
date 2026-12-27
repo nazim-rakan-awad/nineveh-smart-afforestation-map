@@ -1,0 +1,6 @@
+{
+  "name": "Nineveh Smart Afforestation Map | خريطة التشجير الذكية لمحافظة نينوى",
+  "description": "Interactive bilingual GIS platform identifying priority afforestation zones in Mosul using satellite indices (NDVI, LST) and population proximity for The Earth Prize.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

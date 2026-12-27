@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type L from 'leaflet';
-import { Layers, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Crosshair, Layers } from 'lucide-react';
 import {
   CircleMarker,
   MapContainer,
   Popup,
+  Rectangle,
   TileLayer,
   ZoomControl,
   useMap,
+  useMapEvents,
 } from 'react-leaflet';
 import { TRANSLATIONS } from '../lib/i18n';
 import { getPriorityColor, PRIORITY_COLORS, WATER_TEXT_CLASSES } from '../lib/scoring';
-import type { BasemapId, Language, PriorityLevel, Zone } from '../types';
+import type { BasemapId, CitizenReport, Language, PriorityLevel, Zone } from '../types';
 
 interface MapViewProps {
   zones: Zone[];
@@ -21,6 +23,10 @@ interface MapViewProps {
   selectedZone: Zone | null;
   selectionTick: number;
   onSelectZone: (zone: Zone) => void;
+  reports: CitizenReport[];
+  pickMode: boolean;
+  draftCoords: { lat: number; lng: number } | null;
+  onPickLocation: (coords: { lat: number; lng: number }) => void;
 }
 
 const MOSUL_CENTER: [number, number] = [36.3489, 43.1577];
@@ -66,14 +72,14 @@ interface MapFlyControllerProps {
   lang: Language;
   selectedZone: Zone | null;
   selectionTick: number;
-  markerRefs: React.RefObject<Record<string, L.CircleMarker | null>>;
+  layerRefs: React.RefObject<Record<string, L.Layer | null>>;
 }
 
 function MapFlyController({
   lang,
   selectedZone,
   selectionTick,
-  markerRefs,
+  layerRefs,
 }: MapFlyControllerProps) {
   const map = useMap();
 
@@ -89,12 +95,11 @@ function MapFlyController({
 
     const targetLatLng: [number, number] = [selectedZone.lat, selectedZone.lng];
     const targetZoom = 14;
-    const marker = markerRefs.current[selectedZone.id];
 
     const openTargetPopup = () => {
-      const m = markerRefs.current[selectedZone.id];
-      if (m) {
-        m.openPopup();
+      const layer = layerRefs.current[selectedZone.id] as (L.Layer & { openPopup?: () => void }) | null;
+      if (layer && typeof layer.openPopup === 'function') {
+        layer.openPopup();
       }
     };
 
@@ -116,11 +121,10 @@ function MapFlyController({
     map.once('moveend', onMoveEnd);
     map.flyTo(targetLatLng, targetZoom, { duration: 0.85 });
 
-    // Safety fallback if flyTo finishes without triggering moveend cleanly
     const timer = window.setTimeout(() => {
-      if (!handled && marker) {
+      if (!handled) {
         handled = true;
-        marker.openPopup();
+        openTargetPopup();
       }
     }, 1000);
 
@@ -128,9 +132,147 @@ function MapFlyController({
       map.off('moveend', onMoveEnd);
       window.clearTimeout(timer);
     };
-  }, [map, selectedZone, selectionTick, markerRefs]);
+  }, [map, selectedZone, selectionTick, layerRefs]);
 
   return null;
+}
+
+interface MapClickPickerProps {
+  pickMode: boolean;
+  onPickLocation: (coords: { lat: number; lng: number }) => void;
+}
+
+function MapClickPicker({ pickMode, onPickLocation }: MapClickPickerProps) {
+  useMapEvents({
+    click(e) {
+      if (!pickMode) return;
+      onPickLocation({ lat: e.latlng.lat, lng: e.latlng.lng });
+    },
+  });
+  return null;
+}
+
+function ZonePopupContent({
+  zone,
+  lang,
+}: {
+  zone: Zone;
+  lang: Language;
+}) {
+  const t = TRANSLATIONS[lang];
+  const isRtl = lang === 'ar';
+  const color = getPriorityColor(zone.priority_level);
+  const zoneName = lang === 'ar' ? zone.name_ar : zone.name_en;
+  const species =
+    lang === 'ar' ? zone.recommended_species_ar : zone.recommended_species_en;
+  const notes = lang === 'ar' ? zone.notes_ar : zone.notes_en;
+
+  return (
+    <div dir={isRtl ? 'rtl' : 'ltr'} className="text-start text-slate-900">
+      {/* Header section */}
+      <div className="border-b border-slate-200/80 px-4 pt-3.5 pb-3">
+        <div className="pe-6">
+          <h2 className="text-sm font-bold leading-snug text-slate-900">
+            {zoneName}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500">{t.sides[zone.side]}</p>
+        </div>
+
+        <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-100 pt-2.5">
+          <div>
+            <span className="block text-[11px] font-medium text-slate-500">
+              {t.popup.priorityScore}
+            </span>
+            <span
+              className="font-mono-tabular inline-block text-xl font-bold text-slate-900"
+              dir="ltr"
+            >
+              {zone.priority_score}
+              <span className="text-xs font-normal text-slate-400"> / 100</span>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs font-semibold">
+            <span
+              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: color }}
+              aria-hidden="true"
+            />
+            <span style={{ color }}>{t.priorityLevels[zone.priority_level]}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Scientific Metrics Grid */}
+      <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 border-b border-slate-200/80 bg-slate-50/70 rtl:divide-x-reverse">
+        <div className="px-3.5 py-2">
+          <span className="block text-[11px] text-slate-500">{t.popup.ndvi}</span>
+          <span
+            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
+            dir="ltr"
+          >
+            {zone.ndvi.toFixed(3)}
+          </span>
+        </div>
+        <div className="px-3.5 py-2">
+          <span className="block text-[11px] text-slate-500">{t.popup.lst}</span>
+          <span
+            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
+            dir="ltr"
+          >
+            {zone.lst_c.toFixed(1)} °C
+          </span>
+        </div>
+        <div className="px-3.5 py-2">
+          <span className="block text-[11px] text-slate-500">
+            {zone.is_mock ? t.popup.popProximity : t.popup.urbanExposure}
+          </span>
+          <span
+            className="font-mono-tabular inline-block text-sm font-semibold text-slate-900"
+            dir="ltr"
+          >
+            {Math.round((zone.built_frac ?? zone.population_proximity) * 100)}%
+          </span>
+        </div>
+        <div className="px-3.5 py-2">
+          <span className="block text-[11px] text-slate-500">
+            {t.popup.waterAccess}
+          </span>
+          <span
+            className={`text-xs font-semibold ${WATER_TEXT_CLASSES[zone.water_access]}`}
+          >
+            {t.waterLevels[zone.water_access]}
+          </span>
+        </div>
+      </div>
+
+      {/* Recommended Species & Notes */}
+      <div className="space-y-2.5 px-4 py-3">
+        <div>
+          <span className="block text-[11px] font-medium text-slate-500">
+            {t.popup.recommendedSpecies}
+          </span>
+          <p className="mt-1 text-xs font-medium text-slate-800">
+            {species.join(' · ')}
+          </p>
+        </div>
+
+        <div>
+          <span className="block text-[11px] font-medium text-slate-500">
+            {t.popup.notes}
+          </span>
+          <p className="mt-0.5 text-xs leading-relaxed text-slate-600">{notes}</p>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
+          <span>{t.popup.coordinates}</span>
+          <span className="font-mono-tabular" dir="ltr">
+            {zone.lat.toFixed(4)}° N, {zone.lng.toFixed(4)}° E
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function MapView({
@@ -140,10 +282,14 @@ export function MapView({
   selectedZone,
   selectionTick,
   onSelectZone,
+  reports,
+  pickMode,
+  draftCoords,
+  onPickLocation,
 }: MapViewProps) {
   const [basemap, setBasemap] = useState<BasemapId>('light');
   const [legendExpanded, setLegendExpanded] = useState<boolean>(true);
-  const markerRefs = useRef<Record<string, L.CircleMarker | null>>({});
+  const layerRefs = useRef<Record<string, L.Layer | null>>({});
   const t = TRANSLATIONS[lang];
   const currentBasemap = BASEMAPS[basemap];
   const isRtl = lang === 'ar';
@@ -156,13 +302,13 @@ export function MapView({
           : basemap === 'satellite'
             ? 'map-mode-satellite'
             : ''
-      }`}
+      } ${pickMode ? 'cursor-crosshair' : ''}`}
     >
       <MapContainer
         center={MOSUL_CENTER}
         zoom={DEFAULT_ZOOM}
         zoomControl={false}
-        className="h-full w-full"
+        className={`h-full w-full ${pickMode ? '!cursor-crosshair' : ''}`}
       >
         <TileLayer
           key={currentBasemap.id}
@@ -178,12 +324,50 @@ export function MapView({
           lang={lang}
           selectedZone={selectedZone}
           selectionTick={selectionTick}
-          markerRefs={markerRefs}
+          layerRefs={layerRefs}
         />
 
+        <MapClickPicker pickMode={pickMode} onPickLocation={onPickLocation} />
+
+        {/* Real 750m Satellite Grid Cells (<Rectangle>) or legacy <CircleMarker> */}
         {zones.map((zone) => {
           const color = getPriorityColor(zone.priority_level);
           const isSelected = selectedZone?.id === zone.id;
+
+          if (zone.bounds) {
+            return (
+              <Rectangle
+                key={zone.id}
+                ref={(el) => {
+                  layerRefs.current[zone.id] = el;
+                }}
+                bounds={zone.bounds}
+                eventHandlers={{
+                  click: (e) => {
+                    if (pickMode) {
+                      onPickLocation({ lat: e.latlng.lat, lng: e.latlng.lng });
+                      return;
+                    }
+                    onSelectZone(zone);
+                  },
+                }}
+                pathOptions={{
+                  color: isSelected ? '#0f172a' : color,
+                  weight: isSelected ? 2.5 : 0.6,
+                  opacity: isSelected ? 1 : 0.7,
+                  fillColor: color,
+                  fillOpacity: isSelected ? 0.62 : 0.38,
+                }}
+              >
+                {!pickMode && (
+                  <Popup>
+                    <ZonePopupContent zone={zone} lang={lang} />
+                  </Popup>
+                )}
+              </Rectangle>
+            );
+          }
+
           const baseRadius =
             zone.priority_level === 'critical'
               ? 10
@@ -191,21 +375,23 @@ export function MapView({
                 ? 8.5
                 : 7.5;
           const radius = isSelected ? baseRadius + 2.5 : baseRadius;
-          const zoneName = lang === 'ar' ? zone.name_ar : zone.name_en;
-          const species =
-            lang === 'ar' ? zone.recommended_species_ar : zone.recommended_species_en;
-          const notes = lang === 'ar' ? zone.notes_ar : zone.notes_en;
 
           return (
             <CircleMarker
               key={zone.id}
               ref={(el) => {
-                markerRefs.current[zone.id] = el;
+                layerRefs.current[zone.id] = el;
               }}
               center={[zone.lat, zone.lng]}
               radius={radius}
               eventHandlers={{
-                click: () => onSelectZone(zone),
+                click: (e) => {
+                  if (pickMode) {
+                    onPickLocation({ lat: e.latlng.lat, lng: e.latlng.lng });
+                    return;
+                  }
+                  onSelectZone(zone);
+                },
               }}
               pathOptions={{
                 color: isSelected ? '#0f172a' : '#ffffff',
@@ -215,111 +401,84 @@ export function MapView({
                 fillOpacity: 0.9,
               }}
             >
-              <Popup>
-                <div
-                  dir={isRtl ? 'rtl' : 'ltr'}
-                  className="text-start text-slate-900"
-                >
-                  {/* Header section */}
-                  <div className="border-b border-slate-200/80 px-4 pt-3.5 pb-3">
-                    <div className="pe-6">
-                      <h2 className="text-sm font-bold leading-snug text-slate-900">
-                        {zoneName}
-                      </h2>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        {t.sides[zone.side]}
-                      </p>
-                    </div>
-
-                    <div className="mt-2.5 flex items-baseline justify-between gap-3 border-t border-slate-100 pt-2.5">
-                      <div>
-                        <span className="block text-[11px] font-medium text-slate-500">
-                          {t.popup.priorityScore}
-                        </span>
-                        <span className="font-mono-tabular text-xl font-bold text-slate-900">
-                          {zone.priority_score}
-                          <span className="text-xs font-normal text-slate-400"> / 100</span>
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 text-xs font-semibold">
-                        <span
-                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: color }}
-                          aria-hidden="true"
-                        />
-                        <span style={{ color }}>{t.priorityLevels[zone.priority_level]}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Scientific Metrics Grid */}
-                  <div className="grid grid-cols-2 divide-x divide-y divide-slate-100 border-b border-slate-200/80 bg-slate-50/70 rtl:divide-x-reverse">
-                    <div className="px-3.5 py-2">
-                      <span className="block text-[11px] text-slate-500">{t.popup.ndvi}</span>
-                      <span className="font-mono-tabular text-sm font-semibold text-slate-900">
-                        {zone.ndvi.toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="px-3.5 py-2">
-                      <span className="block text-[11px] text-slate-500">{t.popup.lst}</span>
-                      <span className="font-mono-tabular text-sm font-semibold text-slate-900">
-                        {zone.lst_c.toFixed(1)} °C
-                      </span>
-                    </div>
-                    <div className="px-3.5 py-2">
-                      <span className="block text-[11px] text-slate-500">
-                        {t.popup.popProximity}
-                      </span>
-                      <span className="font-mono-tabular text-sm font-semibold text-slate-900">
-                        {Math.round(zone.population_proximity * 100)}%
-                      </span>
-                    </div>
-                    <div className="px-3.5 py-2">
-                      <span className="block text-[11px] text-slate-500">
-                        {t.popup.waterAccess}
-                      </span>
-                      <span
-                        className={`text-xs font-semibold ${WATER_TEXT_CLASSES[zone.water_access]}`}
-                      >
-                        {t.waterLevels[zone.water_access]}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Recommended Species & Notes */}
-                  <div className="space-y-2.5 px-4 py-3">
-                    <div>
-                      <span className="block text-[11px] font-medium text-slate-500">
-                        {t.popup.recommendedSpecies}
-                      </span>
-                      <p className="mt-1 text-xs font-medium text-slate-800">
-                        {species.join(' · ')}
-                      </p>
-                    </div>
-
-                    <div>
-                      <span className="block text-[11px] font-medium text-slate-500">
-                        {t.popup.notes}
-                      </span>
-                      <p className="mt-0.5 text-xs leading-relaxed text-slate-600">
-                        {notes}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center justify-between border-t border-slate-100 pt-2 text-[11px] text-slate-400">
-                      <span>{t.popup.coordinates}</span>
-                      <span className="font-mono-tabular" dir="ltr">
-                        {zone.lat.toFixed(4)}° N, {zone.lng.toFixed(4)}° E
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </Popup>
+              {!pickMode && (
+                <Popup>
+                  <ZonePopupContent zone={zone} lang={lang} />
+                </Popup>
+              )}
             </CircleMarker>
           );
         })}
+
+        {/* Saved Community Report Pins */}
+        {reports.map((report) => (
+          <CircleMarker
+            key={report.id}
+            center={[report.lat, report.lng]}
+            radius={7.5}
+            pathOptions={{
+              color: '#0f172a',
+              weight: 2,
+              fillColor: '#0284c7',
+              fillOpacity: 0.95,
+            }}
+          >
+            <Popup>
+              <div dir={isRtl ? 'rtl' : 'ltr'} className="min-w-[210px] space-y-2 p-3 text-start text-slate-900">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-block rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">
+                      {t.popup.reportBadge}
+                    </span>
+                    <h3 className="mt-1 text-xs font-bold text-slate-900">
+                      {report.district_name}
+                    </h3>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                    {t.report.statusLabels[report.status]}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600">{report.description}</p>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                  <span>{t.report.siteTypes[report.site_type]}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className={report.water_nearby ? 'text-sky-700' : 'text-rose-700'}>
+                    {report.water_nearby ? t.popup.reportWaterYes : t.popup.reportWaterNo}
+                  </span>
+                </div>
+                <p className="font-mono-tabular border-t border-slate-100 pt-1.5 text-[10px] text-slate-400" dir="ltr">
+                  {report.lat.toFixed(5)}° N, {report.lng.toFixed(5)}° E
+                </p>
+              </div>
+            </Popup>
+          </CircleMarker>
+        ))}
+
+        {/* Draft coordinate pin during Phase 3 reporting */}
+        {draftCoords && (
+          <CircleMarker
+            center={[draftCoords.lat, draftCoords.lng]}
+            radius={9}
+            pathOptions={{
+              color: '#065f46',
+              weight: 2.5,
+              dashArray: '4 3',
+              fillColor: '#10b981',
+              fillOpacity: 0.75,
+            }}
+          />
+        )}
       </MapContainer>
+
+      {/* Pick Mode Floating Banner */}
+      {pickMode && (
+        <div className="pointer-events-none absolute top-16 left-1/2 z-20 -translate-x-1/2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-600/30 bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-md">
+            <Crosshair className="h-3.5 w-3.5 animate-pulse" aria-hidden="true" />
+            <span>{t.report.pickActive}</span>
+          </div>
+        </div>
+      )}
 
       {/* Basemap Switcher Overlay */}
       <div
@@ -393,9 +552,13 @@ export function MapView({
               </div>
             ))}
 
-            {hasMockData && (
+            {hasMockData ? (
               <p className="border-t border-slate-100 pt-2 text-[11px] text-slate-500 md:hidden">
                 {t.mockBadge}
+              </p>
+            ) : (
+              <p className="border-t border-slate-100 pt-2 text-[11px] text-emerald-700 lg:hidden">
+                {t.satelliteBadge}
               </p>
             )}
           </div>

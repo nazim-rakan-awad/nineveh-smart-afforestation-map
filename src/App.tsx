@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Header } from './components/Header';
 import { MapView } from './components/MapView';
+import { ReportForm } from './components/ReportForm';
 import { StatsBento } from './components/StatsBento';
 import { TRANSLATIONS } from './lib/i18n';
-import type { Language, Zone, ZoneFilters } from './types';
+import { loadCitizenReports } from './lib/reports';
+import type { CitizenReport, Language, Zone, ZoneFilters } from './types';
 
 const INITIAL_FILTERS: ZoneFilters = {
   priority: 'all',
@@ -20,6 +22,12 @@ export default function App() {
   const [selectionTick, setSelectionTick] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<boolean>(false);
+
+  // Phase 3: Community Reports state
+  const [reports, setReports] = useState<CitizenReport[]>([]);
+  const [reportFormOpen, setReportFormOpen] = useState<boolean>(false);
+  const [pickMode, setPickMode] = useState<boolean>(false);
+  const [draftCoords, setDraftCoords] = useState<{ lat: number; lng: number } | null>(null);
 
   const t = TRANSLATIONS[lang];
 
@@ -49,6 +57,10 @@ export default function App() {
   useEffect(() => {
     void loadZones();
   }, [loadZones]);
+
+  useEffect(() => {
+    void loadCitizenReports().then(setReports);
+  }, []);
 
   const filteredZones = useMemo(() => {
     return zones.filter((zone) => {
@@ -89,11 +101,37 @@ export default function App() {
     setLang((prev) => (prev === 'ar' ? 'en' : 'ar'));
   };
 
+  const handleToggleReportForm = () => {
+    setReportFormOpen((prev) => {
+      const next = !prev;
+      if (!next) {
+        setPickMode(false);
+      }
+      return next;
+    });
+  };
+
+  const handlePickLocation = useCallback((coords: { lat: number; lng: number }) => {
+    setDraftCoords(coords);
+    setPickMode(false);
+  }, []);
+
+  const handleReportCreated = useCallback((report: CitizenReport) => {
+    setReports((prev) => [report, ...prev]);
+    setDraftCoords(null);
+  }, []);
+
   const hasMockData = zones.some((z) => z.is_mock);
 
   return (
     <div className="flex h-screen w-full flex-col overflow-hidden bg-slate-50 text-slate-900">
-      <Header lang={lang} onToggleLanguage={toggleLanguage} hasMockData={hasMockData} />
+      <Header
+        lang={lang}
+        onToggleLanguage={toggleLanguage}
+        hasMockData={hasMockData}
+        onOpenReportForm={handleToggleReportForm}
+        reportFormOpen={reportFormOpen}
+      />
 
       <main className="relative flex flex-1 flex-col overflow-hidden lg:flex-row">
         {loading ? (
@@ -142,6 +180,23 @@ export default function App() {
               selectedZone={selectedZone}
               selectionTick={selectionTick}
               onSelectZone={handleSelectZoneFromMap}
+              reports={reports}
+              pickMode={pickMode}
+              draftCoords={draftCoords}
+              onPickLocation={handlePickLocation}
+            />
+            <ReportForm
+              lang={lang}
+              isOpen={reportFormOpen}
+              onClose={() => {
+                setReportFormOpen(false);
+                setPickMode(false);
+              }}
+              pickMode={pickMode}
+              onTogglePickMode={setPickMode}
+              selectedCoords={draftCoords}
+              reports={reports}
+              onReportCreated={handleReportCreated}
             />
           </>
         )}

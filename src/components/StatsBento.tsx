@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Download,
   MapPin,
   RotateCcw,
   SlidersHorizontal,
@@ -170,7 +171,7 @@ export function StatsBento({
             {/* KPI 2: Average LST */}
             <div className="rounded-xl border border-slate-200/90 bg-white/85 p-3.5 backdrop-blur-md">
               <p className="text-xs font-medium text-slate-500">{t.bento.kpiAvgLst}</p>
-              <div className="mt-1.5 flex items-baseline gap-1">
+              <div className="mt-1.5 flex items-baseline gap-1" dir="ltr">
                 <span className="font-mono-tabular text-2xl font-bold tracking-tight text-slate-900">
                   {stats.avgLst !== null ? stats.avgLst.toFixed(1) : '—'}
                 </span>
@@ -372,11 +373,11 @@ export function StatsBento({
                           <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                             <span>{t.sidesShort[zone.side]}</span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono-tabular">
+                            <span className="font-mono-tabular" dir="ltr">
                               NDVI {zone.ndvi.toFixed(2)}
                             </span>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono-tabular">
+                            <span className="font-mono-tabular" dir="ltr">
                               {zone.lst_c.toFixed(1)} °C
                             </span>
                           </div>
@@ -405,6 +406,32 @@ export function StatsBento({
                 })}
               </div>
             )}
+          </section>
+
+          {/* Open Data Downloads for Judges */}
+          <section className="rounded-xl border border-slate-200/90 bg-white/85 p-3.5 backdrop-blur-md">
+            <h2 className="text-xs font-bold text-slate-900">{t.bento.downloadsTitle}</h2>
+            <p className="mt-0.5 text-[11px] text-slate-500" dir="ltr">
+              {t.bento.downloadsSubtitle}
+            </p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <a
+                href="/data/mosul_priority_grid.geojson"
+                download="mosul_priority_grid.geojson"
+                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>{t.bento.downloadGeoJson}</span>
+              </a>
+              <a
+                href="/data/mosul_satellite_grid_750m_2026.csv"
+                download="mosul_satellite_grid_750m_2026.csv"
+                className="inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                <span>{t.bento.downloadCsv}</span>
+              </a>
+            </div>
           </section>
         </div>
       </aside>

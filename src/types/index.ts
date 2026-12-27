@@ -15,9 +15,15 @@ export interface Zone {
   side: CitySide;
   lat: number;
   lng: number;
+  bounds?: [[number, number], [number, number]];
   ndvi: number;
   lst_c: number;
   population_proximity: number;
+  built_frac?: number;
+  bare_frac?: number;
+  grass_frac?: number;
+  tree_frac?: number;
+  water_frac?: number;
   water_access: WaterAccess;
   priority_score: number;
   priority_level: PriorityLevel;
@@ -42,6 +48,16 @@ export interface CitizenReport {
   lng: number;
   status: ReportStatus;
   created_at: string;
+  source?: 'local' | 'supabase';
+}
+
+export interface CitizenReportInput {
+  district_name: string;
+  site_type: ReportSiteType;
+  water_nearby: boolean;
+  description: string;
+  lat: number;
+  lng: number;
 }
 
 export interface ZoneFilters {
@@ -49,4 +65,3 @@ export interface ZoneFilters {
   side: CitySide | 'all';
   water: WaterAccess | 'all';
 }
-

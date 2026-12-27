@@ -5,8 +5,9 @@ import { MapView } from './components/MapView';
 import { ReportForm } from './components/ReportForm';
 import { StatsBento } from './components/StatsBento';
 import { TRANSLATIONS } from './lib/i18n';
+import { loadRegionZones } from './lib/multihazard';
 import { loadCitizenReports } from './lib/reports';
-import type { CitizenReport, Language, Zone, ZoneFilters } from './types';
+import type { CitizenReport, HazardLayer, Language, RegionKey, Zone, ZoneFilters } from './types';
 
 const INITIAL_FILTERS: ZoneFilters = {
   priority: 'all',
@@ -16,6 +17,8 @@ const INITIAL_FILTERS: ZoneFilters = {
 
 export default function App() {
   const [lang, setLang] = useState<Language>('ar');
+  const [region, setRegion] = useState<RegionKey>('mosul');
+  const [hazardLayer, setHazardLayer] = useState<HazardLayer>('priority');
   const [zones, setZones] = useState<Zone[]>([]);
   const [filters, setFilters] = useState<ZoneFilters>(INITIAL_FILTERS);
   const [selectedZone, setSelectedZone] = useState<Zone | null>(null);
@@ -37,15 +40,11 @@ export default function App() {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
 
-  const loadZones = useCallback(async () => {
+  const loadZones = useCallback(async (targetRegion: RegionKey) => {
     setLoading(true);
     setError(false);
     try {
-      const response = await fetch('/data/mosul_priority_zones.json');
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-      const data: Zone[] = await response.json();
+      const data = await loadRegionZones(targetRegion);
       setZones(data);
     } catch {
       setError(true);
@@ -55,8 +54,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    void loadZones();
-  }, [loadZones]);
+    setSelectedZone(null);
+    void loadZones(region);
+  }, [loadZones, region]);
 
   useEffect(() => {
     void loadCitizenReports().then(setReports);
@@ -154,7 +154,7 @@ export default function App() {
             </div>
             <button
               type="button"
-              onClick={() => void loadZones()}
+              onClick={() => void loadZones(region)}
               className="inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -176,6 +176,10 @@ export default function App() {
             <MapView
               zones={filteredZones}
               lang={lang}
+              region={region}
+              onChangeRegion={setRegion}
+              hazardLayer={hazardLayer}
+              onChangeHazardLayer={setHazardLayer}
               hasMockData={hasMockData}
               selectedZone={selectedZone}
               selectionTick={selectionTick}

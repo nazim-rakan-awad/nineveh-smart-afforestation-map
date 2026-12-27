@@ -13,12 +13,32 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 import { TRANSLATIONS } from '../lib/i18n';
+import {
+  getLayerColor,
+  HAZARD_LAYERS,
+  INTERVENTION_LABELS,
+  PRIMARY_HAZARD_LABELS,
+  REGION_MAP,
+  REGIONS,
+} from '../lib/multihazard';
 import { getPriorityColor, PRIORITY_COLORS, WATER_TEXT_CLASSES } from '../lib/scoring';
-import type { BasemapId, CitizenReport, Language, PriorityLevel, Zone } from '../types';
+import type {
+  BasemapId,
+  CitizenReport,
+  HazardLayer,
+  Language,
+  PriorityLevel,
+  RegionKey,
+  Zone,
+} from '../types';
 
 interface MapViewProps {
   zones: Zone[];
   lang: Language;
+  region: RegionKey;
+  onChangeRegion: (region: RegionKey) => void;
+  hazardLayer: HazardLayer;
+  onChangeHazardLayer: (layer: HazardLayer) => void;
   hasMockData: boolean;
   selectedZone: Zone | null;
   selectionTick: number;
@@ -248,6 +268,54 @@ function ZonePopupContent({
 
       {/* Recommended Species & Notes */}
       <div className="space-y-2.5 px-4 py-3">
+        {(zone.primary_hazard || zone.intervention) && (
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-2 text-[11px]">
+            {zone.primary_hazard && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-emerald-900">
+                  {lang === 'ar' ? 'المشكلة الأولى' : 'Primary Hazard'}
+                </span>
+                <span className="font-bold text-emerald-950">
+                  {PRIMARY_HAZARD_LABELS[zone.primary_hazard][lang]}
+                </span>
+              </div>
+            )}
+            {zone.intervention && (
+              <div className="mt-1 flex items-center justify-between gap-2 border-t border-emerald-200/70 pt-1">
+                <span className="font-medium text-emerald-900">
+                  {lang === 'ar' ? 'التدخل المقترح' : 'Action'}
+                </span>
+                <span className="font-bold text-emerald-950">
+                  {INTERVENTION_LABELS[zone.intervention][lang]}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {(zone.no2_umol_m2 !== undefined || zone.aer_ai !== undefined || zone.pop_sum !== undefined) && (
+          <div className="grid grid-cols-3 gap-1.5 text-center" dir="ltr">
+            <div className="rounded-md bg-purple-50 px-1.5 py-1">
+              <div className="text-[9px] font-semibold text-purple-700">NO₂</div>
+              <div className="font-mono-tabular text-[11px] font-bold text-purple-950">
+                {zone.no2_umol_m2?.toFixed(0) ?? '—'}
+              </div>
+            </div>
+            <div className="rounded-md bg-amber-50 px-1.5 py-1">
+              <div className="text-[9px] font-semibold text-amber-700">AER_AI</div>
+              <div className="font-mono-tabular text-[11px] font-bold text-amber-950">
+                {zone.aer_ai?.toFixed(2) ?? '—'}
+              </div>
+            </div>
+            <div className="rounded-md bg-sky-50 px-1.5 py-1">
+              <div className="text-[9px] font-semibold text-sky-700">Pop</div>
+              <div className="font-mono-tabular text-[11px] font-bold text-sky-950">
+                {zone.pop_sum !== undefined ? zone.pop_sum.toLocaleString() : '—'}
+              </div>
+            </div>
+          </div>
+        )}
+
         <div>
           <span className="block text-[11px] font-medium text-slate-500">
             {t.popup.recommendedSpecies}
@@ -275,9 +343,27 @@ function ZonePopupContent({
   );
 }
 
+function MapRegionFlyController({ region }: { region: RegionKey }) {
+  const map = useMap();
+  const prevRegion = useRef<RegionKey>(region);
+
+  useEffect(() => {
+    if (prevRegion.current === region) return;
+    prevRegion.current = region;
+    const meta = REGION_MAP[region];
+    map.flyTo(meta.center, meta.zoom, { duration: 0.75 });
+  }, [map, region]);
+
+  return null;
+}
+
 export function MapView({
   zones,
   lang,
+  region,
+  onChangeRegion,
+  hazardLayer,
+  onChangeHazardLayer,
   hasMockData,
   selectedZone,
   selectionTick,
@@ -304,6 +390,48 @@ export function MapView({
             : ''
       } ${pickMode ? 'cursor-crosshair' : ''}`}
     >
+      {/* Floating National Region + Multi-Hazard Layer Switcher */}
+      <div className="pointer-events-auto absolute top-3 left-1/2 z-[1000] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-white/70 bg-white/85 px-2.5 py-1.5 shadow-lg backdrop-blur-md">
+        <div className="flex items-center gap-1 border-e border-slate-200 pe-2">
+          {REGIONS.map((r) => {
+            const active = r.key === region;
+            return (
+              <button
+                key={r.key}
+                type="button"
+                onClick={() => onChangeRegion(r.key)}
+                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-emerald-700 text-white shadow-sm'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {lang === 'ar' ? r.name_ar : r.name_en}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex items-center gap-1">
+          {HAZARD_LAYERS.map((hl) => {
+            const active = hl.id === hazardLayer;
+            return (
+              <button
+                key={hl.id}
+                type="button"
+                onClick={() => onChangeHazardLayer(hl.id)}
+                className={`cursor-pointer rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                  active
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:bg-slate-100'
+                }`}
+              >
+                {lang === 'ar' ? hl.label_ar : hl.label_en}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <MapContainer
         center={MOSUL_CENTER}
         zoom={DEFAULT_ZOOM}
@@ -327,11 +455,13 @@ export function MapView({
           layerRefs={layerRefs}
         />
 
+        <MapRegionFlyController region={region} />
+
         <MapClickPicker pickMode={pickMode} onPickLocation={onPickLocation} />
 
-        {/* Real 750m Satellite Grid Cells (<Rectangle>) or legacy <CircleMarker> */}
+        {/* Real Satellite Grid Cells (<Rectangle>) or legacy <CircleMarker> */}
         {zones.map((zone) => {
-          const color = getPriorityColor(zone.priority_level);
+          const color = getLayerColor(zone, hazardLayer);
           const isSelected = selectedZone?.id === zone.id;
 
           if (zone.bounds) {

@@ -1,0 +1,137 @@
+{
+  "generated_for": "Summer 2026",
+  "regions": [
+    {
+      "key": "mosul",
+      "name_ar": "الموصل",
+      "name_en": "Mosul",
+      "cell_size_m": 750,
+      "center": [
+        36.345,
+        43.145
+      ],
+      "zoom": 12,
+      "role": "pilot",
+      "raw_cells": 722,
+      "water_excluded": 23,
+      "valid_cells": 699,
+      "total_pop": 255993,
+      "counts": {
+        "critical": 0,
+        "medium": 556,
+        "low": 143
+      },
+      "hazard_counts": {
+        "heat": 390,
+        "dust": 0,
+        "air": 4,
+        "vegetation": 305
+      },
+      "avg_lst_c": 51.09,
+      "avg_ndvi": 0.14,
+      "avg_no2_umol_m2": 86.74,
+      "avg_aer_ai": 1.07,
+      "avg_priority": 47.83,
+      "max_priority": 61
+    },
+    {
+      "key": "nineveh",
+      "name_ar": "محافظة نينوى",
+      "name_en": "Nineveh Governorate",
+      "cell_size_m": 5000,
+      "center": [
+        36.2,
+        42.8
+      ],
+      "zoom": 8,
+      "role": "regional",
+      "raw_cells": 1699,
+      "water_excluded": 16,
+      "valid_cells": 1683,
+      "total_pop": 5891331,
+      "counts": {
+        "critical": 0,
+        "medium": 1105,
+        "low": 578
+      },
+      "hazard_counts": {
+        "heat": 1599,
+        "dust": 1,
+        "air": 0,
+        "vegetation": 83
+      },
+      "avg_lst_c": 54.49,
+      "avg_ndvi": 0.14,
+      "avg_no2_umol_m2": 34.84,
+      "avg_aer_ai": 0.92,
+      "avg_priority": 46.43,
+      "max_priority": 64
+    },
+    {
+      "key": "baghdad",
+      "name_ar": "بغداد",
+      "name_en": "Baghdad",
+      "cell_size_m": 1250,
+      "center": [
+        33.315,
+        44.366
+      ],
+      "zoom": 11,
+      "role": "national",
+      "raw_cells": 925,
+      "water_excluded": 14,
+      "valid_cells": 911,
+      "total_pop": 4741604,
+      "counts": {
+        "critical": 151,
+        "medium": 552,
+        "low": 208
+      },
+      "hazard_counts": {
+        "heat": 371,
+        "dust": 0,
+        "air": 502,
+        "vegetation": 38
+      },
+      "avg_lst_c": 52.44,
+      "avg_ndvi": 0.17,
+      "avg_no2_umol_m2": 208.09,
+      "avg_aer_ai": 1.04,
+      "avg_priority": 56.33,
+      "max_priority": 81
+    },
+    {
+      "key": "basra",
+      "name_ar": "البصرة",
+      "name_en": "Basra",
+      "cell_size_m": 1250,
+      "center": [
+        30.508,
+        47.82
+      ],
+      "zoom": 11,
+      "role": "national",
+      "raw_cells": 733,
+      "water_excluded": 34,
+      "valid_cells": 699,
+      "total_pop": 1224785,
+      "counts": {
+        "critical": 288,
+        "medium": 368,
+        "low": 43
+      },
+      "hazard_counts": {
+        "heat": 250,
+        "dust": 278,
+        "air": 0,
+        "vegetation": 171
+      },
+      "avg_lst_c": 54.18,
+      "avg_ndvi": 0.08,
+      "avg_no2_umol_m2": 79.56,
+      "avg_aer_ai": 1.49,
+      "avg_priority": 65.02,
+      "max_priority": 79
+    }
+  ]
+}

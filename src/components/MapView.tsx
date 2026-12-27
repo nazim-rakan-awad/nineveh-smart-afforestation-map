@@ -345,13 +345,10 @@ function ZonePopupContent({
 
 function MapRegionFlyController({ region }: { region: RegionKey }) {
   const map = useMap();
-  const prevRegion = useRef<RegionKey>(region);
 
   useEffect(() => {
-    if (prevRegion.current === region) return;
-    prevRegion.current = region;
     const meta = REGION_MAP[region];
-    map.flyTo(meta.center, meta.zoom, { duration: 0.75 });
+    map.flyTo(meta.center, meta.zoom, { duration: 0.6 });
   }, [map, region]);
 
   return null;
@@ -433,8 +430,8 @@ export function MapView({
       </div>
 
       <MapContainer
-        center={MOSUL_CENTER}
-        zoom={DEFAULT_ZOOM}
+        center={REGION_MAP[region].center}
+        zoom={REGION_MAP[region].zoom}
         zoomControl={false}
         className={`h-full w-full ${pickMode ? '!cursor-crosshair' : ''}`}
       >

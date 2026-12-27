@@ -39,6 +39,8 @@ interface MapViewProps {
   onChangeRegion: (region: RegionKey) => void;
   hazardLayer: HazardLayer;
   onChangeHazardLayer: (layer: HazardLayer) => void;
+  focusMode: 'top15' | 'all';
+  onChangeFocusMode: (mode: 'top15' | 'all') => void;
   hasMockData: boolean;
   selectedZone: Zone | null;
   selectionTick: number;
@@ -361,6 +363,8 @@ export function MapView({
   onChangeRegion,
   hazardLayer,
   onChangeHazardLayer,
+  focusMode,
+  onChangeFocusMode,
   hasMockData,
   selectedZone,
   selectionTick,
@@ -376,6 +380,11 @@ export function MapView({
   const t = TRANSLATIONS[lang];
   const currentBasemap = BASEMAPS[basemap];
   const isRtl = lang === 'ar';
+
+  const displayedZones =
+    focusMode === 'top15'
+      ? [...zones].sort((a, b) => b.priority_score - a.priority_score).slice(0, 15)
+      : zones;
 
   return (
     <div
@@ -408,7 +417,7 @@ export function MapView({
             );
           })}
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 border-e border-slate-200 pe-2">
           {HAZARD_LAYERS.map((hl) => {
             const active = hl.id === hazardLayer;
             return (
@@ -427,6 +436,23 @@ export function MapView({
             );
           })}
         </div>
+        <button
+          type="button"
+          onClick={() => onChangeFocusMode(focusMode === 'top15' ? 'all' : 'top15')}
+          className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+            focusMode === 'top15'
+              ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
+              : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {focusMode === 'top15'
+            ? lang === 'ar'
+              ? 'أهم 15 موقعاً'
+              : 'Top 15 Sites'
+            : lang === 'ar'
+              ? `الشبكة (${zones.length})`
+              : `Full Grid (${zones.length})`}
+        </button>
       </div>
 
       <MapContainer
@@ -457,7 +483,7 @@ export function MapView({
         <MapClickPicker pickMode={pickMode} onPickLocation={onPickLocation} />
 
         {/* Real Satellite Grid Cells (<Rectangle>) or legacy <CircleMarker> */}
-        {zones.map((zone) => {
+        {displayedZones.map((zone) => {
           const color = getLayerColor(zone, hazardLayer);
           const isSelected = selectedZone?.id === zone.id;
 

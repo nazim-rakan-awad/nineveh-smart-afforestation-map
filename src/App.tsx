@@ -19,6 +19,7 @@ export default function App() {
   const [lang, setLang] = useState<Language>('ar');
   const [region, setRegion] = useState<RegionKey>('mosul');
   const [hazardLayer, setHazardLayer] = useState<HazardLayer>('priority');
+  const [focusMode, setFocusMode] = useState<'top15' | 'all'>('top15');
   const [zones, setZones] = useState<Zone[]>([]);
   const [filters, setFilters] = useState<ZoneFilters>(INITIAL_FILTERS);
   const [selectedZone, setSelectedZone] = useState<Zone | null>(null);
@@ -180,6 +181,8 @@ export default function App() {
               onChangeRegion={setRegion}
               hazardLayer={hazardLayer}
               onChangeHazardLayer={setHazardLayer}
+              focusMode={focusMode}
+              onChangeFocusMode={setFocusMode}
               hasMockData={hasMockData}
               selectedZone={selectedZone}
               selectionTick={selectionTick}

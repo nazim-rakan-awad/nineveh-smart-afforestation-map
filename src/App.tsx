@@ -4,6 +4,7 @@ import { AdminPanel } from './components/AdminPanel';
 import { useFirebase } from './components/FirebaseProvider';
 import { Header } from './components/Header';
 import { ImpactCalculator } from './components/ImpactCalculator';
+import { AboutModal } from './components/AboutModal';
 import { MapView } from './components/MapView';
 import { NationalSnapshot } from './components/NationalSnapshot';
 import { ReportForm } from './components/ReportForm';
@@ -319,6 +320,7 @@ export default function App() {
         activeRegion={region}
         onSelectRegion={setRegion}
       />
+      <AboutModal lang={lang} />
 
       <main className="relative flex flex-1 flex-col overflow-hidden lg:flex-row">
         {loading ? (
